@@ -1,0 +1,14 @@
+import { createAdminClient } from "@/lib/supabase/server";
+import { ProductForm } from "@/components/ProductForm";
+
+export const dynamic = "force-dynamic";
+
+export default async function NewProductPage() {
+  const supabase = createAdminClient();
+  const { data: categories } = await supabase
+    .from("categories")
+    .select("id, name")
+    .order("sort_order", { ascending: true });
+
+  return <ProductForm categories={categories || []} />;
+}

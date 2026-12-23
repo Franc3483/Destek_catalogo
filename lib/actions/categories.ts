@@ -1,0 +1,113 @@
+"use server";
+
+import { createAdminClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/auth";
+import { categorySchema, slugify, type CategoryInput } from "@/lib/validations";
+import { revalidatePath } from "next/cache";
+
+export type CategoryActionState = {
+  success: boolean;
+  error?: string;
+  data?: unknown;
+};
+
+export async function createCategory(
+  _prevState: CategoryActionState | null,
+  formData: FormData
+): Promise<CategoryActionState> {
+  try {
+    await requireAdmin();
+  } catch (err) {
+    return { success: false, error: (err as Error).message };
+  }
+
+  const name = (formData.get("name") as string) || "";
+  const rawSlug = (formData.get("slug") as string) || "";
+
+  const raw: CategoryInput = {
+    name,
+    slug: rawSlug.trim() || slugify(name),
+    sort_order: parseInt((formData.get("sort_order") as string) || "0", 10) || 0,
+  };
+
+  const parsed = categorySchema.safeParse(raw);
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.errors[0]?.message || "Datos inválidos" };
+  }
+
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("categories")
+    .insert(parsed.data)
+    .select()
+    .single();
+
+  if (error) {
+    return { success: false, error: error.message || "Error al crear categoría" };
+  }
+
+  revalidatePath("/");
+  revalidatePath("/admin");
+  return { success: true, data };
+}
+
+export async function updateCategory(
+  id: string,
+  _prevState: CategoryActionState | null,
+  formData: FormData
+): Promise<CategoryActionState> {
+  try {
+    await requireAdmin();
+  } catch (err) {
+    return { success: false, error: (err as Error).message };
+  }
+
+  const name = (formData.get("name") as string) || "";
+  const rawSlug = (formData.get("slug") as string) || "";
+
+  const raw: CategoryInput = {
+    name,
+    slug: rawSlug.trim() || slugify(name),
+    sort_order: parseInt((formData.get("sort_order") as string) || "0", 10) || 0,
+  };
+
+  const parsed = categorySchema.safeParse(raw);
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.errors[0]?.message || "Datos inválidos" };
+  }
+
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("categories")
+    .update(parsed.data)
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) {
+    return { success: false, error: error.message || "Error al actualizar categoría" };
+  }
+
+  revalidatePath("/");
+  revalidatePath("/admin");
+  return { success: true, data };
+}
+
+export async function deleteCategory(id: string): Promise<CategoryActionState> {
+  try {
+    await requireAdmin();
+  } catch (err) {
+    return { success: false, error: (err as Error).message };
+  }
+
+  const supabase = createAdminClient();
+  const { error } = await supabase.from("categories").delete().eq("id", id);
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  revalidatePath("/");
+  revalidatePath("/admin");
+  return { success: true };
+}

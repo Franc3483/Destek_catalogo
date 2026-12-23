@@ -1,0 +1,119 @@
+-- ============================================================================
+-- Esquema para Supabase (Postgres)
+-- Ejecutar en el SQL Editor de Supabase
+-- ============================================================================
+
+-- Extensión para UUID (ya disponible por defecto en Supabase)
+-- create extension if not exists pgcrypto;
+
+-- Tabla de categorías
+create table if not exists public.categories (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  slug text unique not null,
+  sort_order integer default 0,
+  created_at timestamptz default now()
+);
+
+-- Tabla de productos
+create table if not exists public.products (
+  id uuid primary key default gen_random_uuid(),
+  category_id uuid references public.categories(id) on delete set null,
+  title text not null,
+  slug text unique not null,
+  short_description text,
+  price_ref numeric(12,2),
+  currency text default 'MXN',
+  image_url text,
+  affiliate_url text not null,
+  badge_text text,
+  is_featured boolean default false,
+  is_active boolean default true,
+  sort_order integer default 0,
+  clicks_count bigint default 0,
+  updated_at timestamptz default now(),
+  created_at timestamptz default now()
+);
+
+-- Tabla de eventos de clic (analítica ligera)
+create table if not exists public.click_events (
+  id bigserial primary key,
+  product_id uuid references public.products(id) on delete cascade,
+  clicked_at timestamptz default now(),
+  referer text
+);
+
+-- Índices para consultas frecuentes
+create index if not exists idx_products_category_id on public.products(category_id);
+create index if not exists idx_products_slug on public.products(slug);
+create index if not exists idx_products_is_active on public.products(is_active);
+create index if not exists idx_products_sort_order on public.products(sort_order);
+create index if not exists idx_click_events_product_id on public.click_events(product_id);
+create index if not exists idx_click_events_clicked_at on public.click_events(clicked_at);
+
+-- ============================================================================
+-- Row Level Security (RLS)
+-- ============================================================================
+
+alter table public.categories enable row level security;
+alter table public.products enable row level security;
+alter table public.click_events enable row level security;
+
+-- Lectura pública: todas las categorías
+create policy "Public categories are viewable by everyone"
+  on public.categories
+  for select
+  using (true);
+
+-- Lectura pública: solo productos activos
+create policy "Public active products are viewable by everyone"
+  on public.products
+  for select
+  using (is_active = true);
+
+-- No hay políticas de escritura pública. Todas las mutaciones se hacen desde
+-- el servidor con service_role (SUPABASE_SERVICE_ROLE_KEY) tras validar la
+-- sesión de administrador. Nunca exponer SUPABASE_SERVICE_ROLE_KEY al cliente.
+
+-- Click events: sin acceso público directo (el servidor las inserta vía service_role)
+create policy "No public access to click_events"
+  on public.click_events
+  for all
+  using (false);
+
+-- ============================================================================
+-- Función RPC para incrementar clics de forma atómica
+-- ============================================================================
+
+create or replace function public.increment_product_clicks(p_product_id uuid)
+returns void
+language plpgsql
+security definer
+as $$
+begin
+  update public.products
+  set clicks_count = clicks_count + 1
+  where id = p_product_id;
+end;
+$$;
+
+grant execute on function public.increment_product_clicks(uuid) to anon, authenticated;
+
+-- ============================================================================
+-- Trigger para mantener updated_at actualizado en productos
+-- ============================================================================
+
+create or replace function public.update_updated_at_column()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+create trigger update_products_updated_at
+before update on public.products
+for each row
+execute function public.update_updated_at_column();
