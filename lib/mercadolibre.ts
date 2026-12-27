@@ -170,14 +170,81 @@ export function extractTitleFromUrl(url: string): string | null {
       .trim();
 
     if (!cleaned || cleaned.length < 3) return null;
+
+    const minorWords = new Set([
+      "de", "la", "el", "los", "las", "un", "una", "y", "e", "o", "u",
+      "en", "con", "para", "sin", "a", "del", "al", "por",
+    ]);
+
     return cleaned
       .split(" ")
-      .map((word) =>
-        word.length > 3
-          ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
-          : word
-      )
+      .map((word, index) => {
+        const lower = word.toLowerCase();
+        if (index > 0 && minorWords.has(lower)) return lower;
+        if (/^\d+$/.test(lower)) return lower;
+        return lower.charAt(0).toUpperCase() + lower.slice(1);
+      })
       .join(" ");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Construye la URL de la imagen de un producto de Mercado Libre a partir del
+ * ID del item. No requiere credenciales: el CDN de mlstatic sirve la foto
+ * publica con este patron (por ejemplo D_NQ_NP_2X_20649365-V-F.jpg).
+ */
+export function buildImageUrlFromItemId(itemId: string | null): string | null {
+  if (!itemId) return null;
+  const digits = itemId.match(/\d{6,}/)?.[0];
+  if (!digits) return null;
+  return `https://http2.mlstatic.com/D_NQ_NP_2X_${digits}-V-F.jpg`;
+}
+
+/** Variantes alternativas por si el item no usa el patron principal. */
+export function buildImageUrlCandidates(itemId: string | null): string[] {
+  if (!itemId) return [];
+  const digits = itemId.match(/\d{6,}/)?.[0];
+  if (!digits) return [];
+  return [
+    `https://http2.mlstatic.com/D_NQ_NP_2X_${digits}-V-F.jpg`,
+    `https://http2.mlstatic.com/D_NQ_NP_2X_${digits}-V-N.jpg`,
+    `https://http2.mlstatic.com/D_Q_NP_2X_${digits}-V-F.jpg`,
+    `https://http2.mlstatic.com/D_Q_NP_2X_${digits}-V-N.jpg`,
+  ];
+}
+
+/** Comprueba que la imagen exista de verdad en el CDN de Mercado Libre. */
+export async function findExistingImage(
+  itemId: string | null
+): Promise<string | null> {
+  for (const candidate of buildImageUrlCandidates(itemId)) {
+    try {
+      // El CDN no acepta HEAD (405): se pide un rango pequeno con GET.
+      const res = await fetch(candidate, {
+        method: "GET",
+        headers: { Range: "bytes=0-1024", Accept: "image/*" },
+        cache: "no-store",
+      });
+      if (res.ok) return candidate;
+    } catch {
+      // siguiente variante
+    }
+  }
+  return null;
+}
+
+/** Detecta el badge de oferta a partir de los filtros del link. */
+export function extractBadgeFromUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url.trim());
+    const filters = parsed.searchParams.get("pdp_filters") || "";
+    if (!filters) return null;
+    if (/(^|:)deal($|:)/i.test(filters)) return "Oferta";
+    if (/(^|:)sale($|:)/i.test(filters)) return "Oferta";
+    if (/(^|:)discount($|:)/i.test(filters)) return "Oferta";
+    return null;
   } catch {
     return null;
   }

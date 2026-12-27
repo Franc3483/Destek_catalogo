@@ -68,6 +68,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
     product?.affiliate_url || ""
   );
   const [categoryValue, setCategoryValue] = useState(product?.category_id || "");
+  const [badgeValue, setBadgeValue] = useState(product?.badge_text || "");
   const [importUrl, setImportUrl] = useState("");
   const [importing, setImporting] = useState(false);
   const [importState, setImportState] = useState<ImportProductState | null>(null);
@@ -87,6 +88,9 @@ export function ProductForm({ categories, product }: ProductFormProps) {
     }
     if (data.permalink && !affiliateUrlValue.trim()) {
       setAffiliateUrlValue(data.permalink);
+    }
+    if (data.badge && !badgeValue.trim()) {
+      setBadgeValue(data.badge);
     }
 
     const slug = matchCategorySlug(data.categoryName);
@@ -318,9 +322,23 @@ export function ProductForm({ categories, product }: ProductFormProps) {
         )}
 
         {importState?.success && (
-          <p className="mt-3 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
-            Datos importados: revisa el formulario y guarda el producto.
-          </p>
+          <>
+            <p className="mt-3 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+              Datos importados: revisa el formulario y guarda el producto.
+            </p>
+            {importState.notes && importState.notes.length > 0 && (
+              <ul className="mt-2 space-y-1">
+                {importState.notes.map((note) => (
+                  <li
+                    key={note}
+                    className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2"
+                  >
+                    {note}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </div>
 
@@ -484,7 +502,8 @@ export function ProductForm({ categories, product }: ProductFormProps) {
             </label>
             <input
               name="badge_text"
-              defaultValue={product?.badge_text || ""}
+              value={badgeValue}
+              onChange={(e) => setBadgeValue(e.target.value)}
               placeholder="Ej. Oferta, Más vendido, -20%"
               className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
             />

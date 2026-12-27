@@ -118,8 +118,18 @@ afiliado) y rellenar automáticamente el título, el precio, la imagen, la
 descripción y la categoría.
 
 Mercado Libre bloquea la lectura de sus páginas desde servidores (403
-anti-bot), por eso la app usa la **API oficial**. Para el modo completo hace
-falta registrar una app gratis en
+anti-bot), por eso la app **no hace scraping**. Aun así, del propio enlace se
+extraen sin credenciales:
+
+| Dato | Origen |
+|---|---|
+| Título | del slug de la URL (`/almohada-spring-air-.../`) |
+| Imagen | del CDN `mlstatic.com` usando el ID del item (`D_NQ_NP_2X_<id>-V-F.jpg`) |
+| Badge “Oferta” | del filtro `pdp_filters=deal...` del enlace |
+| ID del producto | del propio enlace (`MLM20649365`) |
+
+El **precio** y la **descripción** solo están disponibles con la API oficial:
+para eso hay que registrar una app gratis en
 [developers.mercadolibre.com](https://developers.mercadolibre.com) y definir
 en Vercel:
 
@@ -129,9 +139,9 @@ en Vercel:
 | `MERCADOLIBRE_CLIENT_SECRET` | Secret de la app |
 | `MERCADOLIBRE_SITE_ID` | Marketplace (por defecto `MLM` = México) |
 
-Sin esas credenciales, el importador sigue funcionando a medias: deduce el
-**título** desde la URL del producto y avisa de lo que falta. Los links cortos
-de afiliado (`/sec/…`) no contienen el ID del producto, así que para esos usa
+Sin esas credenciales, el importador rellena título, imagen y badge, y te
+avisa con un aviso de lo que falta por completar. Los links cortos de
+afiliado (`/sec/…`) no contienen el ID del producto, así que para esos usa
 la opción **“buscar por nombre”** y elige el resultado.
 
 ## 7. Rutas principales

@@ -2,8 +2,10 @@
 
 import { requireAdmin } from "@/lib/auth";
 import {
+  extractBadgeFromUrl,
   extractItemId,
   extractTitleFromUrl,
+  findExistingImage,
   getMercadoLibreItem,
   hasMercadoLibreCredentials,
   isMercadoLibreUrl,
@@ -15,7 +17,6 @@ import {
 export type ImportProductState = {
   success: boolean;
   error?: string;
-  /** Datos listos para rellenar el formulario. */
   data?: {
     title: string;
     price: number | null;
@@ -24,7 +25,10 @@ export type ImportProductState = {
     description: string | null;
     permalink: string;
     categoryName: string | null;
+    badge: string | null;
   };
+  /** Avisos sobre lo que no se pudo completar. */
+  notes?: string[];
   /** Titulo deducido de la URL (funciona sin credenciales). */
   titleHint?: string | null;
   /** Pide configurar las credenciales de la API de Mercado Libre. */
@@ -40,8 +44,12 @@ export type SearchProductsState = {
 
 /**
  * Importa los datos de un producto de Mercado Libre a partir de su enlace.
- * - Con credenciales de la API: rellena titulo, precio, imagen y descripcion.
- * - Sin credenciales: solo puede deducir el titulo desde la URL.
+ *
+ * Sin credenciales de la API se obtiene del propio enlace:
+ *   - titulo (del slug de la URL)
+ *   - imagen (el CDN de mlstatic la sirve a partir del ID del item)
+ *   - badge "Oferta" (si el link trae el filtro de descuento)
+ * Con credenciales, además, se leen el precio y la descripción de la API.
  */
 export async function importProductFromLink(
   _prevState: ImportProductState | null,
@@ -69,47 +77,63 @@ export async function importProductFromLink(
 
   const titleHint = extractTitleFromUrl(url);
   const itemId = extractItemId(url);
+  const badge = extractBadgeFromUrl(url);
 
   if (!itemId) {
     return {
       success: false,
       error:
-        "De este enlace no se pudo obtener el ID del producto. Si es un link de afiliado corto (/sec/...), usa la búsqueda por nombre o pega el link canónico del producto.",
+        "De este enlace no se pudo obtener el ID del producto (los links cortos /sec/... no lo traen). Usa la búsqueda por nombre o pega el link canónico del producto.",
       titleHint,
     };
   }
 
-  if (!hasMercadoLibreCredentials()) {
-    return {
-      success: false,
-      error:
-        "Para leer precio, imagen y descripción hacen falta las credenciales de la API de Mercado Libre (MERCADOLIBRE_CLIENT_ID y MERCADOLIBRE_CLIENT_SECRET). Se completó únicamente el título.",
-      titleHint,
-      needsCredentials: true,
-    };
+  const notes: string[] = [];
+
+  // Datos que se obtienen del propio enlace (sin credenciales).
+  let title = titleHint || "";
+  let image = await findExistingImage(itemId);
+  let price: number | null = null;
+  let description: string | null = null;
+  let categoryName: string | null = null;
+  let permalink = url;
+
+  if (hasMercadoLibreCredentials()) {
+    const item = await getMercadoLibreItem(itemId);
+    if (item) {
+      title = item.title || title;
+      price = item.price;
+      description = stripHtml(item.description);
+      image = item.image || image;
+      categoryName = item.categoryName;
+      permalink = item.permalink || permalink;
+    } else {
+      notes.push(
+        "No se pudo consultar la API de Mercado Libre: se usaron los datos del enlace."
+      );
+    }
+  } else {
+    notes.push(
+      "El precio y la descripción no se pueden leer sin las credenciales de la API de Mercado Libre (MERCADOLIBRE_CLIENT_ID / MERCADOLIBRE_CLIENT_SECRET): pégalos a mano o activa las credenciales en Vercel."
+    );
   }
 
-  const item = await getMercadoLibreItem(itemId);
-  if (!item) {
-    return {
-      success: false,
-      error:
-        "Mercado Libre no devolvió datos para ese producto. Verifica el enlace o las credenciales de la API.",
-      titleHint,
-    };
-  }
+  if (!image) notes.push("No se encontró la imagen del producto en el CDN de Mercado Libre.");
+  if (!title) notes.push("No se pudo deducir el título del enlace.");
 
   return {
     success: true,
     data: {
-      title: item.title || titleHint || "",
-      price: item.price,
-      currency: item.currency || "MXN",
-      image: item.image,
-      description: stripHtml(item.description),
-      permalink: item.permalink,
-      categoryName: item.categoryName,
+      title,
+      price,
+      currency: "MXN",
+      image,
+      description,
+      permalink,
+      categoryName,
+      badge,
     },
+    notes,
   };
 }
 
@@ -133,7 +157,7 @@ export async function searchMercadoLibreProducts(
     return {
       success: false,
       error:
-        "La búsqueda necesita las credenciales de la API de Mercado Libre (MERCADOLIBRE_CLIENT_ID y MERCADOLIBRE_CLIENT_SECRET).",
+        "La búsqueda por nombre necesita las credenciales de la API de Mercado Libre (MERCADOLIBRE_CLIENT_ID y MERCADOLIBRE_CLIENT_SECRET).",
       needsCredentials: true,
     };
   }
