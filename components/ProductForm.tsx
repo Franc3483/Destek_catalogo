@@ -42,6 +42,9 @@ export function ProductForm({ categories, product }: ProductFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState(product?.image_url || "");
   const [titleValue, setTitleValue] = useState(product?.title || "");
+  const [descriptionValue, setDescriptionValue] = useState(
+    product?.short_description || ""
+  );
 
   async function handleSubmit(formData: FormData) {
     setLoading(true);
@@ -174,10 +177,14 @@ export function ProductForm({ categories, product }: ProductFormProps) {
             name="short_description"
             rows={3}
             maxLength={PRODUCT_DESCRIPTION_MAX_LENGTH}
-            defaultValue={product?.short_description || ""}
+            value={descriptionValue}
+            onChange={(e) => setDescriptionValue(e.target.value)}
             placeholder="Resumen breve de beneficios o características principales..."
             className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
           />
+          <p className="mt-1 text-right text-xs text-slate-400">
+            {descriptionValue.length} / {PRODUCT_DESCRIPTION_MAX_LENGTH} caracteres
+          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">

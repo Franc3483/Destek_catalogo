@@ -64,7 +64,12 @@ export async function createProduct(
   const raw = parseProductFormData(formData);
   const parsed = productSchema.safeParse(raw);
   if (!parsed.success) {
-    return { success: false, error: parsed.error.errors[0]?.message || "Datos inválidos" };
+    return {
+      success: false,
+      error:
+        parsed.error.errors.map((e) => e.message).join(" / ") ||
+        "Datos inválidos",
+    };
   }
 
   const values = parsed.data;
@@ -106,7 +111,12 @@ export async function updateProduct(
   const raw = parseProductFormData(formData);
   const parsed = productSchema.safeParse(raw);
   if (!parsed.success) {
-    return { success: false, error: parsed.error.errors[0]?.message || "Datos inválidos" };
+    return {
+      success: false,
+      error:
+        parsed.error.errors.map((e) => e.message).join(" / ") ||
+        "Datos inválidos",
+    };
   }
 
   const values = parsed.data;

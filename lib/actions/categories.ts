@@ -33,7 +33,12 @@ export async function createCategory(
 
   const parsed = categorySchema.safeParse(raw);
   if (!parsed.success) {
-    return { success: false, error: parsed.error.errors[0]?.message || "Datos inválidos" };
+    return {
+      success: false,
+      error:
+        parsed.error.errors.map((e) => e.message).join(" / ") ||
+        "Datos inválidos",
+    };
   }
 
   const { data, error } = await withWriteFallback<typeof parsed.data>((supabase) =>
@@ -75,7 +80,12 @@ export async function updateCategory(
 
   const parsed = categorySchema.safeParse(raw);
   if (!parsed.success) {
-    return { success: false, error: parsed.error.errors[0]?.message || "Datos inválidos" };
+    return {
+      success: false,
+      error:
+        parsed.error.errors.map((e) => e.message).join(" / ") ||
+        "Datos inválidos",
+    };
   }
 
   const { data, error } = await withWriteFallback<typeof parsed.data>((supabase) =>
