@@ -8,13 +8,13 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "OfertasML | Catálogo Curado de Afiliados Mercado Libre",
+  title: "OfertasML | Tienda Online de Productos Recomendados en Mercado Libre",
   description:
-    "Selección curada de productos recomendados y ofertas verificadas con enlace directo a Mercado Libre.",
+    "Explora nuestra tienda online con ofertas seleccionadas y compra directamente con envío y garantía oficial en Mercado Libre.",
   openGraph: {
-    title: "OfertasML | Catálogo Curado de Afiliados Mercado Libre",
+    title: "OfertasML | Tienda Online — Compra en Mercado Libre",
     description:
-      "Descubre productos seleccionados con enlace directo y seguro a Mercado Libre.",
+      "Descubre productos seleccionados, compara precios y compra de forma segura directamente en Mercado Libre.",
     type: "website",
   },
 };

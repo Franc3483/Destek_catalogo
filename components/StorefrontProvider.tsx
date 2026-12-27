@@ -1,0 +1,414 @@
+"use client";
+
+import React, { createContext, useContext, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  X,
+  Heart,
+  ShoppingBag,
+  ExternalLink,
+  ShieldCheck,
+  Truck,
+  CreditCard,
+  Package,
+  Trash2,
+  Tag,
+} from "lucide-react";
+
+export interface StoreProduct {
+  id: string;
+  title: string;
+  slug: string;
+  short_description: string | null;
+  price_ref: number | null;
+  currency: string;
+  image_url: string | null;
+  affiliate_url: string;
+  badge_text: string | null;
+  is_featured?: boolean;
+  categories: { name: string | null } | null;
+}
+
+interface StorefrontContextValue {
+  favorites: StoreProduct[];
+  isFavorite: (id: string) => boolean;
+  toggleFavorite: (product: StoreProduct) => void;
+  removeFavorite: (id: string) => void;
+  openFavorites: () => void;
+  openQuickView: (product: StoreProduct) => void;
+}
+
+const StorefrontContext = createContext<StorefrontContextValue | null>(null);
+
+const STORAGE_KEY = "ofertasml_favorites_v1";
+
+export function formatPrice(price: number | null, currency: string) {
+  if (price === null || price === undefined) return null;
+  return new Intl.NumberFormat("es-MX", {
+    style: "currency",
+    currency: currency || "MXN",
+    maximumFractionDigits: 2,
+  }).format(price);
+}
+
+export function useStorefront() {
+  const ctx = useContext(StorefrontContext);
+  if (!ctx) {
+    throw new Error("useStorefront must be used within StorefrontProvider");
+  }
+  return ctx;
+}
+
+export function StorefrontProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [favorites, setFavorites] = useState<StoreProduct[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [quickViewProduct, setQuickViewProduct] = useState<StoreProduct | null>(
+    null
+  );
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setFavorites(parsed);
+        }
+      }
+    } catch {
+      // Ignorar errores de almacenamiento local
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(favorites));
+    } catch {
+      // Ignorar errores de cuota
+    }
+  }, [favorites, hydrated]);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setQuickViewProduct(null);
+        setIsDrawerOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  function isFavorite(id: string) {
+    return favorites.some((item) => item.id === id);
+  }
+
+  function toggleFavorite(product: StoreProduct) {
+    setFavorites((prev) => {
+      if (prev.some((item) => item.id === product.id)) {
+        return prev.filter((item) => item.id !== product.id);
+      }
+      return [product, ...prev];
+    });
+  }
+
+  function removeFavorite(id: string) {
+    setFavorites((prev) => prev.filter((item) => item.id !== id));
+  }
+
+  const quickViewPrice = quickViewProduct
+    ? formatPrice(quickViewProduct.price_ref, quickViewProduct.currency)
+    : null;
+
+  return (
+    <StorefrontContext.Provider
+      value={{
+        favorites,
+        isFavorite,
+        toggleFavorite,
+        removeFavorite,
+        openFavorites: () => setIsDrawerOpen(true),
+        openQuickView: (product) => setQuickViewProduct(product),
+      }}
+    >
+      {children}
+
+      {/* Modal de Vista Rápida del Producto */}
+      {quickViewProduct && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150"
+          onClick={() => setQuickViewProduct(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="quickview-title"
+        >
+          <div
+            className="relative w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden grid grid-cols-1 md:grid-cols-2 max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setQuickViewProduct(null)}
+              aria-label="Cerrar vista rápida"
+              className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 transition-colors shadow-sm"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            {/* Imagen */}
+            <div className="bg-slate-50 p-6 sm:p-8 flex items-center justify-center relative border-b md:border-b-0 md:border-r border-slate-100 min-h-[240px]">
+              {quickViewProduct.badge_text && (
+                <span className="absolute top-4 left-4 inline-flex items-center gap-1 px-3 py-1 text-xs font-bold uppercase tracking-wide bg-amber-400 text-slate-950 rounded-full shadow-sm">
+                  <Tag className="w-3 h-3" />
+                  {quickViewProduct.badge_text}
+                </span>
+              )}
+              {quickViewProduct.image_url ? (
+                <img
+                  src={quickViewProduct.image_url}
+                  alt={quickViewProduct.title}
+                  className="max-h-72 w-auto object-contain"
+                />
+              ) : (
+                <div className="flex flex-col items-center text-slate-300 gap-2">
+                  <Package className="w-12 h-12" />
+                  <span className="text-xs text-slate-400">Sin imagen</span>
+                </div>
+              )}
+            </div>
+
+            {/* Detalles */}
+            <div className="p-6 sm:p-8 flex flex-col overflow-y-auto">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md">
+                  {quickViewProduct.categories?.name || "General"}
+                </span>
+                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md">
+                  Disponible en Mercado Libre
+                </span>
+              </div>
+
+              <h2
+                id="quickview-title"
+                className="text-xl font-extrabold text-slate-900 leading-snug mb-3"
+              >
+                {quickViewProduct.title}
+              </h2>
+
+              <div className="mb-4 pb-4 border-b border-slate-100">
+                {quickViewPrice ? (
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-3xl font-extrabold text-slate-900 tracking-tight">
+                      {quickViewPrice}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-400">
+                      {quickViewProduct.currency || "MXN"}
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-base font-bold text-slate-800">
+                    Consultar precio en Mercado Libre
+                  </span>
+                )}
+                <p className="text-xs text-slate-400 mt-1">
+                  Precio de referencia sujeto a cambios en Mercado Libre.
+                </p>
+              </div>
+
+              <p className="text-sm text-slate-600 leading-relaxed mb-5 whitespace-pre-line">
+                {quickViewProduct.short_description ||
+                  "Producto seleccionado disponible para compra inmediata en Mercado Libre."}
+              </p>
+
+              {/* Garantías de compra en ML */}
+              <div className="bg-slate-50 rounded-2xl p-3.5 space-y-2 mb-6 border border-slate-100 text-xs text-slate-600">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>
+                    <strong>Compra Protegida:</strong> finalizas tu pago directo
+                    en Mercado Libre.
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Truck className="w-4 h-4 text-blue-600 shrink-0" />
+                  <span>
+                    Revisa opciones de envío gratis o Full en la publicación.
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CreditCard className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>
+                    Múltiples métodos de pago y meses sin intereses según
+                    publicación.
+                  </span>
+                </div>
+              </div>
+
+              {/* Acciones */}
+              <div className="mt-auto flex items-center gap-3">
+                <Link
+                  href={`/go/${quickViewProduct.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer sponsored"
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-bold rounded-xl shadow-md hover:shadow-lg transition-all"
+                >
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>Comprar en Mercado Libre</span>
+                  <ExternalLink className="w-4 h-4" />
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => toggleFavorite(quickViewProduct)}
+                  aria-label={
+                    isFavorite(quickViewProduct.id)
+                      ? "Quitar de favoritos"
+                      : "Guardar en favoritos"
+                  }
+                  className={`p-3.5 rounded-xl border transition-colors ${
+                    isFavorite(quickViewProduct.id)
+                      ? "bg-rose-50 border-rose-200 text-rose-600"
+                      : "bg-white border-slate-200 text-slate-500 hover:text-rose-600 hover:border-rose-200"
+                  }`}
+                >
+                  <Heart
+                    className={`w-5 h-5 ${
+                      isFavorite(quickViewProduct.id) ? "fill-rose-500" : ""
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Drawer lateral de Favoritos */}
+      {isDrawerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-sm"
+          onClick={() => setIsDrawerOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Productos guardados"
+        >
+          <div
+            className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col border-l border-slate-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+                  <Heart className="w-4 h-4 fill-rose-500" />
+                </div>
+                <div>
+                  <h2 className="font-bold text-slate-900 text-base">
+                    Tus Favoritos
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    {favorites.length}{" "}
+                    {favorites.length === 1
+                      ? "producto guardado"
+                      : "productos guardados"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsDrawerOpen(false)}
+                aria-label="Cerrar favoritos"
+                className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {favorites.length === 0 ? (
+                <div className="text-center py-16 px-4">
+                  <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                    <Heart className="w-6 h-6" />
+                  </div>
+                  <p className="font-bold text-slate-800 text-sm mb-1">
+                    Tu lista de favoritos está vacía
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Toca el corazón en cualquier producto para guardarlo aquí y
+                    comprarlo después en Mercado Libre.
+                  </p>
+                </div>
+              ) : (
+                favorites.map((item) => {
+                  const price = formatPrice(item.price_ref, item.currency);
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex gap-3.5 p-3 rounded-2xl border border-slate-200 bg-white hover:border-slate-300 transition-colors"
+                    >
+                      <div className="w-20 h-20 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center p-2 shrink-0">
+                        {item.image_url ? (
+                          <img
+                            src={item.image_url}
+                            alt={item.title}
+                            className="max-h-full max-w-full object-contain"
+                          />
+                        ) : (
+                          <Package className="w-6 h-6 text-slate-300" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0 flex flex-col">
+                        <h3 className="text-sm font-bold text-slate-900 line-clamp-2 leading-snug">
+                          {item.title}
+                        </h3>
+                        <p className="text-sm font-extrabold text-slate-900 mt-1">
+                          {price || "Ver precio en ML"}
+                        </p>
+                        <div className="mt-auto pt-2 flex items-center justify-between gap-2">
+                          <Link
+                            href={`/go/${item.slug}`}
+                            target="_blank"
+                            rel="noopener noreferrer sponsored"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition-colors"
+                          >
+                            <span>Comprar en ML</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => removeFavorite(item.id)}
+                            aria-label="Quitar de favoritos"
+                            className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {favorites.length > 0 && (
+              <div className="p-4 border-t border-slate-200 bg-slate-50 text-xs text-slate-500 flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>
+                  Cada compra se completa directamente en el sitio oficial de
+                  Mercado Libre.
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </StorefrontContext.Provider>
+  );
+}
