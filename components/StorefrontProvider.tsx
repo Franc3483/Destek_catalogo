@@ -193,51 +193,53 @@ export function StorefrontProvider({
       {/* Modal de Vista Rápida del Producto */}
       {quickViewProduct && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150"
           onClick={() => setQuickViewProduct(null)}
           role="dialog"
           aria-modal="true"
           aria-labelledby="quickview-title"
         >
           <div
-            className="relative w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden grid grid-cols-1 md:grid-cols-2 max-h-[90vh]"
+            className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col md:grid md:grid-cols-2 overflow-y-auto md:overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setQuickViewProduct(null)}
               aria-label="Cerrar vista rápida"
-              className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 transition-colors shadow-sm"
+              className="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-white/95 hover:bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 transition-colors shadow-sm"
             >
               <X className="w-4 h-4" />
             </button>
 
-            {/* Imagen */}
-            <div className="bg-slate-50 p-6 sm:p-8 flex items-center justify-center relative border-b md:border-b-0 md:border-r border-slate-100 min-h-[240px]">
+            {/* Imagen centrada y autoajustada */}
+            <div className="bg-slate-50 p-6 sm:p-8 flex items-center justify-center relative border-b md:border-b-0 md:border-r border-slate-100 min-h-[220px] sm:min-h-[280px] md:min-h-[420px] w-full shrink-0">
               {quickViewProduct.badge_text && (
-                <span className="absolute top-4 left-4 inline-flex items-center gap-1 px-3 py-1 text-xs font-bold uppercase tracking-wide bg-amber-400 text-slate-950 rounded-full shadow-sm">
+                <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1 px-3 py-1 text-xs font-bold uppercase tracking-wide bg-amber-400 text-slate-950 rounded-full shadow-sm">
                   <Tag className="w-3 h-3" />
                   {quickViewProduct.badge_text}
                 </span>
               )}
-              {quickViewProduct.image_url ? (
-                <img
-                  src={quickViewProduct.image_url}
-                  alt={quickViewProduct.title}
-                  referrerPolicy="no-referrer"
-                  className="max-h-72 w-auto object-contain"
-                />
-              ) : (
-                <div className="flex flex-col items-center text-slate-300 gap-2">
-                  <Package className="w-12 h-12" />
-                  <span className="text-xs text-slate-400">Sin imagen</span>
-                </div>
-              )}
+              <div className="w-full h-full flex items-center justify-center">
+                {quickViewProduct.image_url ? (
+                  <img
+                    src={quickViewProduct.image_url}
+                    alt={quickViewProduct.title}
+                    referrerPolicy="no-referrer"
+                    className="max-h-[220px] sm:max-h-[280px] md:max-h-[360px] max-w-full w-auto h-auto object-contain mx-auto block"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center justify-center text-slate-300 gap-2">
+                    <Package className="w-12 h-12" />
+                    <span className="text-xs text-slate-400">Sin imagen</span>
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* Detalles */}
-            <div className="p-6 sm:p-8 flex flex-col overflow-y-auto">
-              <div className="flex items-center gap-2 mb-2">
+            {/* Detalles con scroll automático */}
+            <div className="p-5 sm:p-7 flex flex-col min-w-0 min-h-0 md:max-h-[90vh] md:overflow-y-auto">
+              <div className="flex flex-wrap items-center gap-2 mb-2 pr-8">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md">
                   {quickViewProduct.categories?.name || "General"}
                 </span>
@@ -248,7 +250,7 @@ export function StorefrontProvider({
 
               <h2
                 id="quickview-title"
-                className="text-xl font-extrabold text-slate-900 leading-snug mb-3"
+                className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug mb-3 break-words"
               >
                 {quickViewProduct.title}
               </h2>
@@ -256,7 +258,7 @@ export function StorefrontProvider({
               <div className="mb-4 pb-4 border-b border-slate-100">
                 {quickViewPrice ? (
                   <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-extrabold text-slate-900 tracking-tight">
+                    <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                       {quickViewPrice}
                     </span>
                     <span className="text-xs font-semibold text-slate-400">
@@ -273,10 +275,10 @@ export function StorefrontProvider({
                 </p>
               </div>
 
-              <p className="text-sm text-slate-600 leading-relaxed mb-5 whitespace-pre-line">
+              <div className="text-sm text-slate-600 leading-relaxed mb-5 whitespace-pre-line break-words">
                 {quickViewProduct.short_description ||
                   "Producto seleccionado disponible para compra inmediata en Mercado Libre."}
-              </p>
+              </div>
 
               {/* Garantías de compra en ML */}
               <div className="bg-slate-50 rounded-2xl p-3.5 space-y-2 mb-6 border border-slate-100 text-xs text-slate-600">
@@ -344,12 +346,12 @@ export function StorefrontProvider({
                   setQuickViewProduct(null);
                   openReportModal(target);
                 }}
-                className="mt-3 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-amber-700 transition-colors self-start"
+                className="mt-3 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 text-xs font-semibold text-slate-600 hover:text-amber-800 transition-colors"
               >
-                <Flag className="w-3.5 h-3.5" />
+                <Flag className="w-3.5 h-3.5 shrink-0" />
                 {isReported(quickViewProduct.id)
                   ? "Reporte enviado"
-                  : "Reportar error en enlace, precio o disponibilidad"}
+                  : "Reportar falla (link, precio o estado)"}
               </button>
             </div>
           </div>
