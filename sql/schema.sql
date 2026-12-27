@@ -66,6 +66,11 @@ alter table public.click_events enable row level security;
 grant usage on schema public to anon, authenticated;
 grant select on public.categories to anon, authenticated;
 grant select on public.products to anon, authenticated;
+grant insert, update, delete on public.categories to authenticated, service_role;
+grant insert, update, delete on public.products to authenticated, service_role;
+grant insert on public.click_events to authenticated, service_role;
+grant all on all tables in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
 
 -- Lectura pública: todas las categorías
 drop policy if exists "Public categories are viewable by everyone" on public.categories;

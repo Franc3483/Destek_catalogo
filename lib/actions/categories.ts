@@ -2,6 +2,7 @@
 
 import { createSessionClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
+import { describeSupabaseError } from "@/lib/errors";
 import { categorySchema, slugify, type CategoryInput } from "@/lib/validations";
 import { revalidatePath } from "next/cache";
 
@@ -43,7 +44,7 @@ export async function createCategory(
     .single();
 
   if (error) {
-    return { success: false, error: error.message || "Error al crear categoría" };
+    return { success: false, error: describeSupabaseError(error.message, "Error al crear categoría") };
   }
 
   revalidatePath("/");
@@ -85,7 +86,7 @@ export async function updateCategory(
     .single();
 
   if (error) {
-    return { success: false, error: error.message || "Error al actualizar categoría" };
+    return { success: false, error: describeSupabaseError(error.message, "Error al actualizar categoría") };
   }
 
   revalidatePath("/");
@@ -104,7 +105,7 @@ export async function deleteCategory(id: string): Promise<CategoryActionState> {
   const { error } = await supabase.from("categories").delete().eq("id", id);
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: describeSupabaseError(error.message) };
   }
 
   revalidatePath("/");

@@ -2,6 +2,7 @@
 
 import { createSessionClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
+import { describeSupabaseError } from "@/lib/errors";
 import { productSchema, slugify, type ProductInput } from "@/lib/validations";
 import { revalidatePath } from "next/cache";
 
@@ -81,7 +82,7 @@ export async function createProduct(
     .single();
 
   if (error) {
-    return { success: false, error: error.message || "Error al crear producto" };
+    return { success: false, error: describeSupabaseError(error.message, "Error al crear producto") };
   }
 
   revalidatePath("/");
@@ -123,7 +124,7 @@ export async function updateProduct(
     .single();
 
   if (error) {
-    return { success: false, error: error.message || "Error al actualizar producto" };
+    return { success: false, error: describeSupabaseError(error.message, "Error al actualizar producto") };
   }
 
   revalidatePath("/");
@@ -160,7 +161,7 @@ export async function toggleProduct(
     .eq("id", id);
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: describeSupabaseError(error.message) };
   }
 
   revalidatePath("/");
@@ -179,7 +180,7 @@ export async function deleteProduct(id: string): Promise<ActionState> {
   const { error } = await supabase.from("products").delete().eq("id", id);
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: describeSupabaseError(error.message) };
   }
 
   revalidatePath("/");
