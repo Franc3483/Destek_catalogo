@@ -1,13 +1,15 @@
 import { withReadFallback } from "@/lib/supabase/server";
 import ProductTable from "@/components/ProductTable";
 import CategoryManager from "@/components/CategoryManager";
+import ReportsPanel, { type AdminReportItem } from "@/components/ReportsPanel";
+import { parseReportReferer, REPORT_PREFIX } from "@/lib/actions/reports";
 import Link from "next/link";
 import { Package, CheckCircle2, Sparkles, MousePointerClick, Plus } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const [productsResult, categoriesResult] = await Promise.all([
+  const [productsResult, categoriesResult, reportsResult] = await Promise.all([
     withReadFallback<any[]>((supabase) =>
       supabase
         .from("products")
@@ -23,10 +25,35 @@ export default async function AdminPage() {
         .select("*")
         .order("sort_order", { ascending: true })
     ),
+    withReadFallback<any[]>((supabase) =>
+      supabase
+        .from("click_events")
+        .select("id, product_id, clicked_at, referer")
+        .like("referer", `${REPORT_PREFIX}%`)
+        .order("clicked_at", { ascending: false })
+        .limit(50)
+    ),
   ]);
 
   const products = productsResult.data || [];
   const categories = categoriesResult.data || [];
+  const productMap = new Map(products.map((p) => [p.id, p]));
+  const reports: AdminReportItem[] = (reportsResult.data || [])
+    .map((row) => {
+      const parsed = parseReportReferer(row.referer);
+      const prod = productMap.get(row.product_id);
+      if (!parsed || !prod) return null;
+      return {
+        id: row.id,
+        product_id: row.product_id,
+        product_title: prod.title,
+        product_slug: prod.slug,
+        reason: parsed.reason,
+        note: parsed.note,
+        created_at: row.clicked_at,
+      };
+    })
+    .filter((item): item is AdminReportItem => item !== null);
 
   const totalCount = products.length;
   const activeCount = products.filter((p) => p.is_active).length;
@@ -124,6 +151,9 @@ export default async function AdminPage() {
         </div>
         <ProductTable products={products} />
       </div>
+
+      {/* Reportes de visitantes */}
+      <ReportsPanel reports={reports} />
 
       {/* Gestor de categorías */}
       <CategoryManager categories={categories} />

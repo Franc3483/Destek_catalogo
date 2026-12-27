@@ -10,6 +10,8 @@ import {
   Eye,
   ShoppingBag,
   ShieldCheck,
+  Flag,
+  CheckCircle2,
 } from "lucide-react";
 import {
   useStorefront,
@@ -22,8 +24,15 @@ export interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const { isFavorite, toggleFavorite, openQuickView } = useStorefront();
+  const {
+    isFavorite,
+    toggleFavorite,
+    openQuickView,
+    openReportModal,
+    isReported,
+  } = useStorefront();
   const saved = isFavorite(product.id);
+  const reported = isReported(product.id);
   const formattedPrice = formatPrice(product.price_ref, product.currency);
 
   return (
@@ -152,6 +161,28 @@ export function ProductCard({ product }: ProductCardProps) {
             <span>Comprar en Mercado Libre</span>
             <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-80" />
           </Link>
+
+          <button
+            type="button"
+            onClick={() => openReportModal(product)}
+            className={`w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              reported
+                ? "text-emerald-700 bg-emerald-50"
+                : "text-slate-500 hover:text-amber-700 hover:bg-amber-50"
+            }`}
+          >
+            {reported ? (
+              <>
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Reporte enviado</span>
+              </>
+            ) : (
+              <>
+                <Flag className="w-3.5 h-3.5 shrink-0" />
+                <span>Reportar link, precio o estado</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
     </article>

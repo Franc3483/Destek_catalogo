@@ -13,7 +13,15 @@ import {
   Package,
   Trash2,
   Tag,
+  Flag,
+  AlertTriangle,
+  CheckCircle2,
+  Loader2,
 } from "lucide-react";
+import {
+  submitProductReport,
+  type ReportReason,
+} from "@/lib/actions/reports";
 
 export interface StoreProduct {
   id: string;
@@ -36,6 +44,8 @@ interface StorefrontContextValue {
   removeFavorite: (id: string) => void;
   openFavorites: () => void;
   openQuickView: (product: StoreProduct) => void;
+  openReportModal: (product: StoreProduct) => void;
+  isReported: (id: string) => boolean;
 }
 
 const StorefrontContext = createContext<StorefrontContextValue | null>(null);
@@ -63,6 +73,13 @@ export function StorefrontProvider({
   const [quickViewProduct, setQuickViewProduct] = useState<StoreProduct | null>(
     null
   );
+  const [reportProduct, setReportProduct] = useState<StoreProduct | null>(null);
+  const [reportReason, setReportReason] = useState<ReportReason>("link_error");
+  const [reportNote, setReportNote] = useState("");
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [reportSuccess, setReportSuccess] = useState(false);
+  const [reportedIds, setReportedIds] = useState<string[]>([]);
 
   useEffect(() => {
     try {
@@ -94,6 +111,7 @@ export function StorefrontProvider({
       if (e.key === "Escape") {
         setQuickViewProduct(null);
         setIsDrawerOpen(false);
+        setReportProduct(null);
       }
     }
     window.addEventListener("keydown", onKeyDown);
@@ -117,6 +135,42 @@ export function StorefrontProvider({
     setFavorites((prev) => prev.filter((item) => item.id !== id));
   }
 
+  function openReportModal(product: StoreProduct) {
+    setReportProduct(product);
+    setReportReason("link_error");
+    setReportNote("");
+    setReportError(null);
+    setReportSuccess(false);
+  }
+
+  function isReported(id: string) {
+    return reportedIds.includes(id);
+  }
+
+  async function handleReportSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!reportProduct) return;
+    setReportError(null);
+    setReportSubmitting(true);
+
+    const res = await submitProductReport(
+      reportProduct.id,
+      reportReason,
+      reportNote
+    );
+
+    setReportSubmitting(false);
+    if (!res.success) {
+      setReportError(res.error || "No se pudo enviar el reporte.");
+      return;
+    }
+
+    setReportedIds((prev) =>
+      prev.includes(reportProduct.id) ? prev : [...prev, reportProduct.id]
+    );
+    setReportSuccess(true);
+  }
+
   const quickViewPrice = quickViewProduct
     ? formatPrice(quickViewProduct.price_ref, quickViewProduct.currency)
     : null;
@@ -130,6 +184,8 @@ export function StorefrontProvider({
         removeFavorite,
         openFavorites: () => setIsDrawerOpen(true),
         openQuickView: (product) => setQuickViewProduct(product),
+        openReportModal,
+        isReported,
       }}
     >
       {children}
@@ -280,6 +336,21 @@ export function StorefrontProvider({
                   />
                 </button>
               </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const target = quickViewProduct;
+                  setQuickViewProduct(null);
+                  openReportModal(target);
+                }}
+                className="mt-3 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-amber-700 transition-colors self-start"
+              >
+                <Flag className="w-3.5 h-3.5" />
+                {isReported(quickViewProduct.id)
+                  ? "Reporte enviado"
+                  : "Reportar error en enlace, precio o disponibilidad"}
+              </button>
             </div>
           </div>
         </div>
@@ -400,6 +471,156 @@ export function StorefrontProvider({
                   Mercado Libre.
                 </span>
               </div>
+            )}
+          </div>
+        </div>
+      )}
+      {/* Modal para reportar enlace, precio o disponibilidad */}
+      {reportProduct && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
+          onClick={() => setReportProduct(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="report-modal-title"
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setReportProduct(null)}
+              aria-label="Cerrar reporte"
+              className="absolute top-4 right-4 p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center gap-3 mb-4 pr-8">
+              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h2
+                  id="report-modal-title"
+                  className="font-bold text-slate-900 text-base"
+                >
+                  Reportar problema
+                </h2>
+                <p className="text-xs text-slate-500 line-clamp-1">
+                  {reportProduct.title}
+                </p>
+              </div>
+            </div>
+
+            {reportSuccess ? (
+              <div className="py-6 text-center space-y-3">
+                <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <p className="font-bold text-slate-900 text-sm">
+                  ¡Gracias por avisarnos!
+                </p>
+                <p className="text-xs text-slate-500">
+                  Tu reporte fue enviado al administrador para revisar el enlace
+                  o actualizar la publicación.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setReportProduct(null)}
+                  className="mt-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition-colors"
+                >
+                  Cerrar
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleReportSubmit} className="space-y-4">
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-slate-700">
+                    ¿Qué problema encontraste?
+                  </p>
+                  {[
+                    {
+                      value: "link_error" as const,
+                      label: "El enlace tiene error o no abre",
+                    },
+                    {
+                      value: "price_changed" as const,
+                      label: "El precio ha cambiado en Mercado Libre",
+                    },
+                    {
+                      value: "inactive" as const,
+                      label: "La publicación ya no está activa / sin stock",
+                    },
+                  ].map((option) => (
+                    <label
+                      key={option.value}
+                      className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
+                        reportReason === option.value
+                          ? "border-blue-500 bg-blue-50/60 text-slate-900"
+                          : "border-slate-200 hover:bg-slate-50 text-slate-700"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="reportReason"
+                        value={option.value}
+                        checked={reportReason === option.value}
+                        onChange={() => setReportReason(option.value)}
+                        className="accent-blue-600"
+                      />
+                      <span className="text-xs sm:text-sm font-medium">
+                        {option.label}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="report-note"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  >
+                    Detalle adicional (opcional)
+                  </label>
+                  <textarea
+                    id="report-note"
+                    rows={2}
+                    maxLength={200}
+                    value={reportNote}
+                    onChange={(e) => setReportNote(e.target.value)}
+                    placeholder="Ej. Ahora cuesta $1,299 o marca publicación pausada..."
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  />
+                </div>
+
+                {reportError && (
+                  <p className="text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                    {reportError}
+                  </p>
+                )}
+
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setReportProduct(null)}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={reportSubmitting}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-bold transition-colors"
+                  >
+                    {reportSubmitting && (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    )}
+                    Enviar reporte
+                  </button>
+                </div>
+              </form>
             )}
           </div>
         </div>
