@@ -1,6 +1,7 @@
 "use server";
 
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
 import { z } from "zod";
 
@@ -61,6 +62,53 @@ function getSupabaseEnv(): { url: string; anonKey: string } | null {
  * - Solo se acepta el correo configurado en ADMIN_EMAIL.
  * - Supabase envia el correo de confirmación a esa direccion.
  */
+/**
+ * Si hay una service role key valida, usa la admin API de Supabase para
+ * crear/actualizar la cuenta y confirmarla, de modo que el administrador
+ * pueda entrar de inmediato sin depender del servicio de correo de Supabase.
+ * Si la key no existe o no es valida, devuelve `signedIn: false` y se usa el
+ * flujo publico (correo de confirmacion).
+ */
+async function ensureAdminAccountWithServiceRole(
+  email: string,
+  password: string
+): Promise<{ ok: true; signedIn: boolean } | { ok: false; error: string }> {
+  const env = getSupabaseEnv();
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!env || !serviceKey) return { ok: true, signedIn: false };
+
+  const admin = createSupabaseClient(env.url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const { data: listData, error: listError } = await admin.auth.admin.listUsers({
+    page: 1,
+    perPage: 1000,
+  });
+  if (listError) return { ok: false, error: listError.message };
+
+  const existing = listData?.users?.find(
+    (u) => u.email?.trim().toLowerCase() === email
+  );
+
+  if (existing) {
+    const { error: updateError } = await admin.auth.admin.updateUserById(
+      existing.id,
+      { password, email_confirm: true }
+    );
+    if (updateError) return { ok: false, error: updateError.message };
+  } else {
+    const { error: createError } = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+    });
+    if (createError) return { ok: false, error: createError.message };
+  }
+
+  return { ok: true, signedIn: true };
+}
+
 export async function registerAdminUser(
   _prevState: AdminAuthState | null,
   formData: FormData
@@ -108,6 +156,32 @@ export async function registerAdminUser(
       },
     },
   });
+
+  // Camino preferente: admin API de Supabase (cuenta confirmada y acceso
+  // inmediato). Si la service role key no es valida, se cae al flujo publico
+  // con correo de confirmacion.
+  const serviceResult = await ensureAdminAccountWithServiceRole(
+    email,
+    parsed.data.password
+  );
+  if (!serviceResult.ok) {
+    console.warn(
+      "No se pudo usar la admin API de Supabase, se usara el flujo de correo:",
+      serviceResult.error
+    );
+  } else if (serviceResult.signedIn) {
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password: parsed.data.password,
+    });
+    if (!signInError) {
+      return {
+        success: true,
+        autoLoggedIn: true,
+        message: "Cuenta de administrador creada y sesión iniciada.",
+      };
+    }
+  }
 
   const { data, error } = await supabase.auth.signUp({
     email,

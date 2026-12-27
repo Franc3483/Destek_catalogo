@@ -68,11 +68,17 @@ Actions y Route Handlers.
 3. Entra en `/admin/login` y abre la pestaña **"Crear cuenta"**. El servidor
    valida en el backend que el correo coincida con `ADMIN_EMAIL` (sin importar
    mayúsculas) y crea el usuario con la contraseña que elijas.
-4. Supabase envía un **correo de confirmación** a esa dirección. Ábrelo, confirma
-   la cuenta y ya podrás iniciar sesión.
-   - Si el correo no llega, usa **"Reenviar correo de confirmación"**.
-   - Si olvidaste la contraseña, usa **"¿Olvidaste tu contraseña?"** para
-     recibir un enlace de recuperación en el correo autorizado.
+   - Si `SUPABASE_SERVICE_ROLE_KEY` es válida, la cuenta se crea **confirmada**
+     y entras al panel de inmediato.
+   - Si no lo es, Supabase envía un **correo de confirmación** a esa dirección:
+     ábrelo, confirma la cuenta y ya podrás iniciar sesión.
+     - Si el correo no llega, usa **"Reenviar correo de confirmación"**.
+     - Si olvidaste la contraseña, usa **"¿Olvidaste tu contraseña?"** para
+       recibir un enlace de recuperación en el correo autorizado.
+4. Para que los enlaces de confirmación y recuperación funcionen, en Supabase →
+   **Authentication → URL Configuration** define:
+   - **Site URL**: `https://destek-catalogo.vercel.app`
+   - **Redirect URLs**: `https://destek-catalogo.vercel.app/admin/login`
 5. Solo ese correo puede acceder a `/admin`: el middleware y las Server Actions
    comparan `user.email` contra `ADMIN_EMAIL` sin distinguir mayúsculas.
 
