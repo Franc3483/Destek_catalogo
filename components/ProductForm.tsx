@@ -4,6 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createProduct, updateProduct } from "@/lib/actions/products";
+import {
+  PRODUCT_DESCRIPTION_MAX_LENGTH,
+  PRODUCT_TITLE_MAX_LENGTH,
+} from "@/lib/validations";
 import { ArrowLeft, Image as ImageIcon, Save, AlertCircle } from "lucide-react";
 
 interface CategoryOption {
@@ -37,6 +41,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState(product?.image_url || "");
+  const [titleValue, setTitleValue] = useState(product?.title || "");
 
   async function handleSubmit(formData: FormData) {
     setLoading(true);
@@ -96,11 +101,16 @@ export function ProductForm({ categories, product }: ProductFormProps) {
             </label>
             <input
               name="title"
-              defaultValue={product?.title || ""}
+              value={titleValue}
+              onChange={(e) => setTitleValue(e.target.value)}
+              maxLength={PRODUCT_TITLE_MAX_LENGTH}
               required
               placeholder="Ej. Audífonos Sony WH-1000XM5 Inalámbricos"
               className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
             />
+            <p className="mt-1 text-right text-xs text-slate-400">
+              {titleValue.length} / {PRODUCT_TITLE_MAX_LENGTH} caracteres
+            </p>
           </div>
 
           <div>
@@ -163,6 +173,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
           <textarea
             name="short_description"
             rows={3}
+            maxLength={PRODUCT_DESCRIPTION_MAX_LENGTH}
             defaultValue={product?.short_description || ""}
             placeholder="Resumen breve de beneficios o características principales..."
             className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"

@@ -1,12 +1,26 @@
 import { z } from "zod";
 
+/** Longitudes máximas admitidas (la base de datos usa `text`, sin tope). */
+export const PRODUCT_TITLE_MAX_LENGTH = 500;
+export const PRODUCT_DESCRIPTION_MAX_LENGTH = 2000;
+
 export const productSchema = z.object({
-  title: z.string().trim().min(1, "El título es requerido").max(200, "Máximo 200 caracteres"),
+  title: z
+    .string()
+    .trim()
+    .min(1, "El título es requerido")
+    .max(
+      PRODUCT_TITLE_MAX_LENGTH,
+      `Máximo ${PRODUCT_TITLE_MAX_LENGTH} caracteres`
+    ),
   category_id: z.string().uuid("Categoría inválida").optional().nullable(),
   short_description: z
     .string()
     .trim()
-    .max(500, "La descripción no puede superar 500 caracteres")
+    .max(
+      PRODUCT_DESCRIPTION_MAX_LENGTH,
+      `La descripción no puede superar ${PRODUCT_DESCRIPTION_MAX_LENGTH} caracteres`
+    )
     .optional()
     .nullable(),
   price_ref: z
