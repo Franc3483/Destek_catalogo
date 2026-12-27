@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { getAuthorizedAdminEmail } from "@/lib/admin-config";
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -43,9 +44,8 @@ export async function middleware(request: NextRequest) {
   // La comparación no distingue mayúsculas/minúsculas: Supabase normaliza
   // el correo del usuario a minúsculas, pero ADMIN_EMAIL puede venir con
   // mayúsculas y el chequeo exacto fallaría (acceso admin bloqueado).
-  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  const isAuthorizedAdmin =
-    !!user && !!adminEmail && user.email?.toLowerCase() === adminEmail;
+  const adminEmail = getAuthorizedAdminEmail();
+  const isAuthorizedAdmin = !!user && user.email?.toLowerCase() === adminEmail;
 
   if (isLoginRoute) {
     if (isAuthorizedAdmin) {

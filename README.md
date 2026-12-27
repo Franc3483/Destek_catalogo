@@ -63,8 +63,10 @@ Actions y Route Handlers.
 ## 3. Auth en Supabase
 
 1. En Supabase ve a **Authentication > Settings** y habilita el proveedor **Email**.
-2. Define `ADMIN_EMAIL` en Vercel (Production y Preview). Es el **único** correo
-   autorizado como administrador de esta plataforma.
+2. Define `ADMIN_EMAIL` en Vercel (Production y Preview) si quieres cambiar el
+   correo autorizado. **Es opcional**: por defecto la app usa
+   `franc3483ofi@gmail.com` (constante `DEFAULT_ADMIN_EMAIL` en
+   `lib/admin-config.ts`). Ese correo es el único autorizado como administrador.
 3. Entra en `/admin/login` y abre la pestaña **"Crear cuenta"**. El servidor
    valida en el backend que el correo coincida con `ADMIN_EMAIL` (sin importar
    mayúsculas) y crea el usuario con la contraseña que elijas.

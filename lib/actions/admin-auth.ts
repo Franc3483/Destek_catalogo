@@ -4,6 +4,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
 import { z } from "zod";
+import { getAuthorizedAdminEmail } from "@/lib/admin-config";
 
 export type AdminAuthState = {
   success: boolean;
@@ -33,9 +34,9 @@ const registerSchema = z
   });
 
 /** Correo autorizado como administrador (único permitido). */
-function getAdminEmail(): string | null {
-  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  return email && email.length > 0 ? email : null;
+function getAdminEmail(): string {
+  const email = getAuthorizedAdminEmail();
+  return email;
 }
 
 async function getRedirectUrl(path: string): Promise<string> {
@@ -114,10 +115,6 @@ export async function registerAdminUser(
   formData: FormData
 ): Promise<AdminAuthState> {
   const adminEmail = getAdminEmail();
-  if (!adminEmail) {
-    return { success: false, error: "ADMIN_EMAIL no está configurado en el servidor." };
-  }
-
   const parsed = registerSchema.safeParse({
     email: (formData.get("email") as string) || "",
     password: (formData.get("password") as string) || "",
@@ -221,10 +218,6 @@ export async function resendAdminConfirmation(
   formData: FormData
 ): Promise<AdminAuthState> {
   const adminEmail = getAdminEmail();
-  if (!adminEmail) {
-    return { success: false, error: "ADMIN_EMAIL no está configurado en el servidor." };
-  }
-
   const email = ((formData.get("email") as string) || "").trim().toLowerCase();
   if (email !== adminEmail) {
     return {
@@ -265,10 +258,6 @@ export async function sendAdminPasswordReset(
   formData: FormData
 ): Promise<AdminAuthState> {
   const adminEmail = getAdminEmail();
-  if (!adminEmail) {
-    return { success: false, error: "ADMIN_EMAIL no está configurado en el servidor." };
-  }
-
   const email = ((formData.get("email") as string) || "").trim().toLowerCase();
   if (email !== adminEmail) {
     return {

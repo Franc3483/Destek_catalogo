@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { getAuthorizedAdminEmail } from "@/lib/admin-config";
 
 /**
  * Verifica en el servidor (Server Components / Server Actions) que el usuario
@@ -8,9 +9,9 @@ import { cookies } from "next/headers";
 export async function requireAdmin() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const adminEmail = getAuthorizedAdminEmail();
 
-  if (!supabaseUrl || !supabaseAnonKey || !adminEmail) {
+  if (!supabaseUrl || !supabaseAnonKey) {
     throw new Error("Configuración de autenticación incompleta en el servidor.");
   }
 
