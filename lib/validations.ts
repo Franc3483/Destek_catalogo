@@ -65,3 +65,17 @@ export function slugify(text: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
+
+/**
+ * Limpia el texto de búsqueda antes de construir un filtro PostgREST (`.or()`).
+ * Los caracteres `,` `(` `)` rompen la sintaxis del filtro y `%/_"` son
+ * comodines o delimitadores que permitirían ampliar la consulta fuera de lo
+ * esperado. Se conserva el texto legible (letras, números, espacios y signos).
+ */
+export function sanitizeSearchTerm(text: string): string {
+  return text
+    .replace(/[,()"\\%_]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 100);
+}

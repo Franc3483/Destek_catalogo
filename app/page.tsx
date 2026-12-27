@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { ProductCard } from "@/components/ProductCard";
 import { SearchFilters } from "@/components/SearchFilters";
+import { sanitizeSearchTerm } from "@/lib/validations";
 import Link from "next/link";
 import { ShoppingBag, ShieldCheck, Sparkles, Lock, SearchX } from "lucide-react";
 
@@ -40,13 +41,17 @@ export default async function HomePage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
-  const query = (params.q as string) || "";
-  const categoryFilter = (params.category as string) || "";
-  const sort = (params.sort as string) || "sort_order";
+  const rawQuery = Array.isArray(params.q) ? params.q[0] : params.q;
+  const rawCategory = Array.isArray(params.category) ? params.category[0] : params.category;
+  const rawSort = Array.isArray(params.sort) ? params.sort[0] : params.sort;
+
+  const query = sanitizeSearchTerm(rawQuery || "");
+  const categoryFilter = rawCategory || "";
+  const sort = rawSort || "sort_order";
 
   const supabase = createClient();
 
-  const { data: categoriesData } = await supabase
+  const { data: categoriesData, error: categoriesError } = await supabase
     .from("categories")
     .select("*")
     .order("sort_order", { ascending: true });
@@ -95,7 +100,7 @@ export default async function HomePage({
         .order("created_at", { ascending: false });
   }
 
-  const { data: productsData } = await productsQuery;
+  const { data: productsData, error: productsError } = await productsQuery;
   const products = (productsData || []) as ProductWithCategory[];
 
   const showFeaturedSection =
@@ -161,6 +166,17 @@ export default async function HomePage({
 
       {/* Contenido principal */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {(categoriesError || productsError) && (
+          <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <p className="font-semibold">
+              No se pudo cargar el catálogo desde la base de datos.
+            </p>
+            <p className="mt-1 break-words">
+              {productsError?.message || categoriesError?.message}
+            </p>
+          </div>
+        )}
+
         <SearchFilters
           categories={categories}
           query={query}

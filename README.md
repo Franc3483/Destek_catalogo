@@ -26,7 +26,7 @@ catalogo-afiliados/
 │   └── validations.ts
 ├── sql/
 │   └── schema.sql
-├── next.config.ts
+├── next.config.mjs
 ├── tailwind.config.ts
 ├── postcss.config.js
 ├── tsconfig.json
@@ -40,6 +40,9 @@ catalogo-afiliados/
 2. Abre el **SQL Editor** y ejecuta el contenido de `sql/schema.sql`.
 3. Esto crea las tablas `categories`, `products` y `click_events`, habilita RLS,
    define políticas de lectura pública y crea la función `increment_product_clicks`.
+4. El script es **re-ejecutable**: incluye los `GRANT` que el rol `anon`
+   necesita sobre `categories` y `products`. Si la API responde
+   `permission denied for table categories`, vuelve a ejecutar el script completo.
 
 ## 2. Variables de entorno
 
@@ -86,7 +89,7 @@ Abre `http://localhost:3000`.
 6. Las rutas son relativas (`/go/[slug]`, `/admin`, etc.), por lo que no
    requieren un dominio propio.
 
-## 7. Rutas principales
+## 6. Rutas principales
 
 | Ruta | Descripción | Acceso |
 |---|---|---|

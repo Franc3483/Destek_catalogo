@@ -11,6 +11,8 @@ export type ActionState = {
   data?: unknown;
 };
 
+type ToggleField = "is_active" | "is_featured";
+
 function parseProductFormData(formData: FormData): ProductInput {
   return {
     title: (formData.get("title") as string) || "",
@@ -131,7 +133,7 @@ export async function updateProduct(
 
 export async function toggleProduct(
   id: string,
-  field: "is_active" | "is_featured"
+  field: ToggleField
 ): Promise<ActionState> {
   try {
     await requireAdmin();
@@ -142,7 +144,7 @@ export async function toggleProduct(
   const supabase = createAdminClient();
   const { data: current, error: fetchError } = await supabase
     .from("products")
-    .select(field)
+    .select("is_active, is_featured")
     .eq("id", id)
     .single();
 
@@ -150,9 +152,11 @@ export async function toggleProduct(
     return { success: false, error: "Producto no encontrado" };
   }
 
+  const currentValues = current as { [K in ToggleField]: boolean };
+
   const { error } = await supabase
     .from("products")
-    .update({ [field]: !(current[field] as boolean) })
+    .update({ [field]: !currentValues[field] })
     .eq("id", id);
 
   if (error) {

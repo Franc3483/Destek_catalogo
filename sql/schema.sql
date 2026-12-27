@@ -59,16 +59,28 @@ alter table public.categories enable row level security;
 alter table public.products enable row level security;
 alter table public.click_events enable row level security;
 
+-- Permisos base del rol anónimo. RLS filtra *qué filas* puede ver cada rol,
+-- pero el rol necesita tener el privilegio de la tabla para que la política
+-- se pueda aplicar. Sin estos GRANT, la API responde:
+-- "permission denied for table categories" (401).
+grant usage on schema public to anon, authenticated;
+grant select on public.categories to anon, authenticated;
+grant select on public.products to anon, authenticated;
+
 -- Lectura pública: todas las categorías
+drop policy if exists "Public categories are viewable by everyone" on public.categories;
 create policy "Public categories are viewable by everyone"
   on public.categories
   for select
+  to anon, authenticated
   using (true);
 
 -- Lectura pública: solo productos activos
+drop policy if exists "Public active products are viewable by everyone" on public.products;
 create policy "Public active products are viewable by everyone"
   on public.products
   for select
+  to anon, authenticated
   using (is_active = true);
 
 -- No hay políticas de escritura pública. Todas las mutaciones se hacen desde
@@ -76,9 +88,11 @@ create policy "Public active products are viewable by everyone"
 -- sesión de administrador. Nunca exponer SUPABASE_SERVICE_ROLE_KEY al cliente.
 
 -- Click events: sin acceso público directo (el servidor las inserta vía service_role)
+drop policy if exists "No public access to click_events" on public.click_events;
 create policy "No public access to click_events"
   on public.click_events
   for all
+  to anon, authenticated
   using (false);
 
 -- ============================================================================
@@ -97,7 +111,11 @@ begin
 end;
 $$;
 
-grant execute on function public.increment_product_clicks(uuid) to anon, authenticated;
+-- Solo el servidor (service_role) y usuarios autenticados pueden invocar la RPC.
+-- No se concede a "anon": la función es SECURITY DEFINER y, de lo contrario,
+-- cualquier visitante podría inflar el contador de clics de cualquier producto.
+revoke execute on function public.increment_product_clicks(uuid) from anon;
+grant execute on function public.increment_product_clicks(uuid) to authenticated, service_role;
 
 -- ============================================================================
 -- Trigger para mantener updated_at actualizado en productos
@@ -113,6 +131,7 @@ begin
 end;
 $$;
 
+drop trigger if exists update_products_updated_at on public.products;
 create trigger update_products_updated_at
 before update on public.products
 for each row
