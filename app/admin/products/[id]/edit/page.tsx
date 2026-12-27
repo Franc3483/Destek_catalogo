@@ -15,10 +15,10 @@ export default async function EditProductPage({
     withReadFallback<any>((supabase) =>
       supabase.from("products").select("*").eq("id", id).single()
     ),
-    withReadFallback<{ id: string; name: string }[]>((supabase) =>
+    withReadFallback<{ id: string; name: string; slug: string }[]>((supabase) =>
       supabase
         .from("categories")
-        .select("id, name")
+        .select("id, name, slug")
         .order("sort_order", { ascending: true })
     ),
   ]);

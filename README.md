@@ -110,7 +110,31 @@ Abre `http://localhost:3000`.
 6. Las rutas son relativas (`/go/[slug]`, `/admin`, etc.), por lo que no
    requieren un dominio propio.
 
-## 6. Rutas principales
+## 6. Importar productos desde Mercado Libre
+
+En **Nuevo producto / Editar producto** hay un panel *"Importar desde Mercado
+Libre"* que permite pegar el enlace del producto (también sirve un link de
+afiliado) y rellenar automáticamente el título, el precio, la imagen, la
+descripción y la categoría.
+
+Mercado Libre bloquea la lectura de sus páginas desde servidores (403
+anti-bot), por eso la app usa la **API oficial**. Para el modo completo hace
+falta registrar una app gratis en
+[developers.mercadolibre.com](https://developers.mercadolibre.com) y definir
+en Vercel:
+
+| Variable | Descripción |
+|---|---|
+| `MERCADOLIBRE_CLIENT_ID` | Client ID de la app |
+| `MERCADOLIBRE_CLIENT_SECRET` | Secret de la app |
+| `MERCADOLIBRE_SITE_ID` | Marketplace (por defecto `MLM` = México) |
+
+Sin esas credenciales, el importador sigue funcionando a medias: deduce el
+**título** desde la URL del producto y avisa de lo que falta. Los links cortos
+de afiliado (`/sec/…`) no contienen el ID del producto, así que para esos usa
+la opción **“buscar por nombre”** y elige el resultado.
+
+## 7. Rutas principales
 
 | Ruta | Descripción | Acceso |
 |---|---|---|
