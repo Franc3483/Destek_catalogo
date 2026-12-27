@@ -62,11 +62,19 @@ Actions y Route Handlers.
 
 ## 3. Auth en Supabase
 
-1. En Supabase ve a **Authentication > Settings**.
-2. Habilita el proveedor **Email**.
-3. Registra el correo indicado en `ADMIN_EMAIL` como usuario con contraseña.
-4. Ese será el único correo que podrá acceder a `/admin` (el middleware y las
-   acciones validan `user.email === process.env.ADMIN_EMAIL`).
+1. En Supabase ve a **Authentication > Settings** y habilita el proveedor **Email**.
+2. Define `ADMIN_EMAIL` en Vercel (Production y Preview). Es el **único** correo
+   autorizado como administrador de esta plataforma.
+3. Entra en `/admin/login` y abre la pestaña **"Crear cuenta"**. El servidor
+   valida en el backend que el correo coincida con `ADMIN_EMAIL` (sin importar
+   mayúsculas) y crea el usuario con la contraseña que elijas.
+4. Supabase envía un **correo de confirmación** a esa dirección. Ábrelo, confirma
+   la cuenta y ya podrás iniciar sesión.
+   - Si el correo no llega, usa **"Reenviar correo de confirmación"**.
+   - Si olvidaste la contraseña, usa **"¿Olvidaste tu contraseña?"** para
+     recibir un enlace de recuperación en el correo autorizado.
+5. Solo ese correo puede acceder a `/admin`: el middleware y las Server Actions
+   comparan `user.email` contra `ADMIN_EMAIL` sin distinguir mayúsculas.
 
 ## 4. Instalación y desarrollo local
 
