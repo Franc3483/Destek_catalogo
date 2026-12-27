@@ -114,7 +114,10 @@ $$;
 -- Solo el servidor (service_role) y usuarios autenticados pueden invocar la RPC.
 -- No se concede a "anon": la función es SECURITY DEFINER y, de lo contrario,
 -- cualquier visitante podría inflar el contador de clics de cualquier producto.
-revoke execute on function public.increment_product_clicks(uuid) from anon;
+-- OJO: PostgreSQL concede EXECUTE a PUBLIC por defecto en toda función creada,
+-- y el rol "anon" hereda ese privilegio. Por eso hay que revocar de "public"
+-- (revocar solo de "anon" NO basta: la prueba devolvía HTTP 204 al invocarla).
+revoke execute on function public.increment_product_clicks(uuid) from public;
 grant execute on function public.increment_product_clicks(uuid) to authenticated, service_role;
 
 -- ============================================================================
