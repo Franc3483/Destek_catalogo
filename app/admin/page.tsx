@@ -1,4 +1,4 @@
-import { createAdminClient } from "@/lib/supabase/server";
+import { createSessionClient } from "@/lib/supabase/server";
 import ProductTable from "@/components/ProductTable";
 import CategoryManager from "@/components/CategoryManager";
 import Link from "next/link";
@@ -7,7 +7,7 @@ import { Package, CheckCircle2, Sparkles, MousePointerClick, Plus } from "lucide
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const supabase = createAdminClient();
+  const supabase = await createSessionClient();
 
   const [allProductsRes, categoriesRes] = await Promise.all([
     supabase

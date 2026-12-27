@@ -22,13 +22,9 @@ import {
 
 type Mode = "login" | "register" | "reset";
 
-interface AdminAuthFormProps {
-  adminEmail: string;
-}
-
-export function AdminAuthForm({ adminEmail }: AdminAuthFormProps) {
+export function AdminAuthForm() {
   const [mode, setMode] = useState<Mode>("login");
-  const [email, setEmail] = useState(adminEmail);
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -79,7 +75,6 @@ export function AdminAuthForm({ adminEmail }: AdminAuthFormProps) {
     setLoading(true);
 
     const formData = new FormData();
-    formData.set("email", email.trim().toLowerCase());
     formData.set("password", password);
     formData.set("confirm_password", confirmPassword);
 
@@ -100,7 +95,7 @@ export function AdminAuthForm({ adminEmail }: AdminAuthFormProps) {
 
     setMessage(
       result.message ||
-        `Cuenta creada. Revisa el correo ${adminEmail} y confirma la cuenta.`
+        "Cuenta creada. Revisa el correo del administrador para confirmar la cuenta."
     );
     setCanResend(true);
     setPassword("");
@@ -113,7 +108,6 @@ export function AdminAuthForm({ adminEmail }: AdminAuthFormProps) {
     setLoading(true);
 
     const formData = new FormData();
-    formData.set("email", email.trim().toLowerCase());
 
     const result = await resendAdminConfirmation(null, formData);
     setLoading(false);
@@ -122,7 +116,7 @@ export function AdminAuthForm({ adminEmail }: AdminAuthFormProps) {
       setError(result.error || "No se pudo reenviar el correo de confirmación.");
       return;
     }
-    setMessage(result.message || `Reenviamos el correo a ${adminEmail}.`);
+    setMessage(result.message || "Reenviamos el correo de confirmación.");
   }
 
   async function handleReset(e: React.FormEvent) {
@@ -132,7 +126,6 @@ export function AdminAuthForm({ adminEmail }: AdminAuthFormProps) {
     setLoading(true);
 
     const formData = new FormData();
-    formData.set("email", email.trim().toLowerCase());
 
     const result = await sendAdminPasswordReset(null, formData);
     setLoading(false);
@@ -141,7 +134,7 @@ export function AdminAuthForm({ adminEmail }: AdminAuthFormProps) {
       setError(result.error || "No se pudo enviar el correo de recuperación.");
       return;
     }
-    setMessage(result.message || `Enviamos el enlace a ${adminEmail}.`);
+    setMessage(result.message || "Enviamos el enlace de recuperación.");
   }
 
   return (
@@ -195,11 +188,9 @@ export function AdminAuthForm({ adminEmail }: AdminAuthFormProps) {
           <div className="mb-5 p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-sm text-blue-800 flex items-start gap-2">
             <Mail className="w-4 h-4 shrink-0 mt-0.5" />
             <p>
-              El correo autorizado como administrador es{" "}
-              <strong className="break-all">{adminEmail}</strong>.{" "}
-              {mode === "register"
-                ? "Solo con ese correo se puede crear la cuenta y se enviará un mensaje de confirmación a esa dirección."
-                : "Te enviaremos el mensaje a esa dirección."}
+              Esta acción crea la cuenta del administrador
+              configurado en el servidor y envía un mensaje de
+              confirmación a ese correo.
             </p>
           </div>
         )}
@@ -220,20 +211,23 @@ export function AdminAuthForm({ adminEmail }: AdminAuthFormProps) {
 
         {mode === "login" && (
           <form onSubmit={handleLogin} className="space-y-4">
-            <div>
+                        <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                Correo electrónico
+                Correo electr
+ó
+nico
               </label>
               <input
                 type="email"
                 required
+                autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="franc3483ofi@gmail.com"
+                placeholder="correo del administrador"
                 className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
               />
             </div>
-            <div>
+<div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                 Contraseña
               </label>
@@ -258,19 +252,6 @@ export function AdminAuthForm({ adminEmail }: AdminAuthFormProps) {
 
         {mode === "register" && (
           <form onSubmit={handleRegister} className="space-y-4">
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                Correo electrónico
-              </label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="franc3483ofi@gmail.com"
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-              />
-            </div>
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                 Contraseña
@@ -312,19 +293,6 @@ export function AdminAuthForm({ adminEmail }: AdminAuthFormProps) {
 
         {mode === "reset" && (
           <form onSubmit={handleReset} className="space-y-4">
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                Correo electrónico
-              </label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="franc3483ofi@gmail.com"
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-              />
-            </div>
             <button
               type="submit"
               disabled={loading}

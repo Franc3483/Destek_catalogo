@@ -12,15 +12,14 @@ export type AdminAuthState = {
   message?: string;
   /** La cuenta quedó creada pero falta confirmar el correo. */
   needsConfirmation?: boolean;
-  /** Supabase devolvió sesión (confirmación de correo desactivada en el proyecto). */
+  /** Supabase devolvió sesión (confirmacion de correo desactivada en el proyecto). */
   autoLoggedIn?: boolean;
-  /** El correo ya está dado de alta: se puede reenviar la confirmación. */
+  /** El correo ya esta dado de alta: se puede reenviar la confirmación. */
   canResend?: boolean;
 };
 
-const registerSchema = z
+const passwordSchema = z
   .object({
-    email: z.string().trim().min(1, "El correo es requerido").email("Correo inválido"),
     password: z
       .string()
       .min(8, "La contraseña debe tener al menos 8 caracteres")
@@ -32,12 +31,6 @@ const registerSchema = z
     message: "Las contraseñas no coinciden",
     path: ["confirmPassword"],
   });
-
-/** Correo autorizado como administrador (único permitido). */
-function getAdminEmail(): string {
-  const email = getAuthorizedAdminEmail();
-  return email;
-}
 
 async function getRedirectUrl(path: string): Promise<string> {
   const h = await headers();
@@ -59,16 +52,20 @@ function getSupabaseEnv(): { url: string; anonKey: string } | null {
 }
 
 /**
- * Crea la cuenta del administrador autorizado.
- * - Solo se acepta el correo configurado en ADMIN_EMAIL.
- * - Supabase envia el correo de confirmación a esa direccion.
+ * El correo del administrador NUNCA se recibe desde el formulario: se toma del
+ * servidor (ADMIN_EMAIL o el valor por defecto). Asi no se expone en la
+ * interfaz ni puede ser manipulado por el visitante.
  */
+function getAdminEmail(): string {
+  return getAuthorizedAdminEmail();
+}
+
 /**
  * Si hay una service role key valida, usa la admin API de Supabase para
  * crear/actualizar la cuenta y confirmarla, de modo que el administrador
  * pueda entrar de inmediato sin depender del servicio de correo de Supabase.
  * Si la key no existe o no es valida, devuelve `signedIn: false` y se usa el
- * flujo publico (correo de confirmacion).
+ * flujo publico (correo de confirmación).
  */
 async function ensureAdminAccountWithServiceRole(
   email: string,
@@ -110,13 +107,16 @@ async function ensureAdminAccountWithServiceRole(
   return { ok: true, signedIn: true };
 }
 
+/**
+ * Crea la cuenta del administrador configurado en el servidor.
+ * El correo no se pide en el formulario: se toma del servidor y Supabase envia
+ * ahi el mensaje de confirmación.
+ */
 export async function registerAdminUser(
   _prevState: AdminAuthState | null,
   formData: FormData
 ): Promise<AdminAuthState> {
-  const adminEmail = getAdminEmail();
-  const parsed = registerSchema.safeParse({
-    email: (formData.get("email") as string) || "",
+  const parsed = passwordSchema.safeParse({
     password: (formData.get("password") as string) || "",
     confirmPassword: (formData.get("confirm_password") as string) || "",
   });
@@ -125,14 +125,7 @@ export async function registerAdminUser(
     return { success: false, error: parsed.error.errors[0]?.message || "Datos inválidos" };
   }
 
-  const email = parsed.data.email.trim().toLowerCase();
-  if (email !== adminEmail) {
-    return {
-      success: false,
-      error: `Solo el correo autorizado (${adminEmail}) puede crear la cuenta de administrador.`,
-    };
-  }
-
+  const email = getAdminEmail();
   const env = getSupabaseEnv();
   if (!env) {
     return { success: false, error: "Supabase no está configurado en el servidor." };
@@ -156,7 +149,7 @@ export async function registerAdminUser(
 
   // Camino preferente: admin API de Supabase (cuenta confirmada y acceso
   // inmediato). Si la service role key no es valida, se cae al flujo publico
-  // con correo de confirmacion.
+  // con correo de confirmación.
   const serviceResult = await ensureAdminAccountWithServiceRole(
     email,
     parsed.data.password
@@ -190,7 +183,8 @@ export async function registerAdminUser(
     if (isAlreadyRegistered(error.message)) {
       return {
         success: false,
-        error: `El correo ${email} ya tiene una cuenta. Confirma el correo recibido o restablece tu contraseña.`,
+        error:
+          "El administrador ya tiene una cuenta. Confirma el correo recibido o restablece tu contraseña.",
         canResend: true,
       };
     }
@@ -208,24 +202,17 @@ export async function registerAdminUser(
   return {
     success: true,
     needsConfirmation: true,
-    message: `Cuenta creada. Revisa el correo ${email} y confirma la cuenta para poder iniciar sesión.`,
+    message:
+      "Cuenta creada. Revisa el correo del administrador para confirmar la cuenta.",
   };
 }
 
-/** Reenvia el correo de confirmación al administrador autorizado. */
+/** Reenvia el correo de confirmación al administrador configurado. */
 export async function resendAdminConfirmation(
   _prevState: AdminAuthState | null,
-  formData: FormData
+  _formData: FormData
 ): Promise<AdminAuthState> {
-  const adminEmail = getAdminEmail();
-  const email = ((formData.get("email") as string) || "").trim().toLowerCase();
-  if (email !== adminEmail) {
-    return {
-      success: false,
-      error: `Solo el correo autorizado (${adminEmail}) puede usar esta opción.`,
-    };
-  }
-
+  const email = getAdminEmail();
   const env = getSupabaseEnv();
   if (!env) {
     return { success: false, error: "Supabase no está configurado en el servidor." };
@@ -248,24 +235,16 @@ export async function resendAdminConfirmation(
 
   return {
     success: true,
-    message: `Enviamos un nuevo correo de confirmación a ${email}.`,
+    message: "Enviamos un nuevo correo de confirmación al administrador.",
   };
 }
 
-/** Envía el enlace de recuperación de contrasena al administrador autorizado. */
+/** Envia el enlace de recuperación de contraseña al administrador configurado. */
 export async function sendAdminPasswordReset(
   _prevState: AdminAuthState | null,
-  formData: FormData
+  _formData: FormData
 ): Promise<AdminAuthState> {
-  const adminEmail = getAdminEmail();
-  const email = ((formData.get("email") as string) || "").trim().toLowerCase();
-  if (email !== adminEmail) {
-    return {
-      success: false,
-      error: `Solo el correo autorizado (${adminEmail}) puede usar esta opción.`,
-    };
-  }
-
+  const email = getAdminEmail();
   const env = getSupabaseEnv();
   if (!env) {
     return { success: false, error: "Supabase no está configurado en el servidor." };
@@ -290,6 +269,6 @@ export async function sendAdminPasswordReset(
 
   return {
     success: true,
-    message: `Enviamos un enlace de restablecimiento de contraseña a ${email}.`,
+    message: "Enviamos un enlace de restablecimiento al correo del administrador.",
   };
 }

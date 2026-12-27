@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { z } from "zod";
 
 const paramsSchema = z.object({ slug: z.string().min(1) });
@@ -16,7 +16,9 @@ export async function GET(
     return new NextResponse("Not found", { status: 404 });
   }
 
-  const supabase = createAdminClient();
+  // Lectura pública (no requiere service role): los productos activos son
+  // visibles para cualquiera según la política RLS.
+  const supabase = createClient();
   const referer = _request.headers.get("referer") || undefined;
 
   const { data: product, error } = await supabase
@@ -41,16 +43,21 @@ export async function GET(
     return new NextResponse("Invalid affiliate URL", { status: 404 });
   }
 
-  // Incrementar clics de forma atómica vía RPC
-  await supabase.rpc("increment_product_clicks", {
-    p_product_id: product.id,
-  });
-
-  // Insertar evento de clic (mejor esfuerzo, no romper la redirección)
-  await supabase.from("click_events").insert({
-    product_id: product.id,
-    referer,
-  });
+  // Contabilización del clic: es "mejor esfuerzo" y nunca debe romper la
+  // redirección. Requiere una service role key válida; si no la hay, el
+  // clic se redirige igual y solo se pierde la métrica.
+  try {
+    const admin = createAdminClient();
+    await admin.rpc("increment_product_clicks", {
+      p_product_id: product.id,
+    });
+    await admin.from("click_events").insert({
+      product_id: product.id,
+      referer,
+    });
+  } catch (err) {
+    console.warn("No se pudo registrar el clic:", err);
+  }
 
   return NextResponse.redirect(product.affiliate_url, { status: 302 });
 }

@@ -1,6 +1,6 @@
 "use server";
 
-import { createAdminClient } from "@/lib/supabase/server";
+import { createSessionClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 import { productSchema, slugify, type ProductInput } from "@/lib/validations";
 import { revalidatePath } from "next/cache";
@@ -30,7 +30,7 @@ function parseProductFormData(formData: FormData): ProductInput {
 }
 
 async function ensureUniqueSlug(baseSlug: string, excludeId?: string): Promise<string> {
-  const supabase = createAdminClient();
+  const supabase = await createSessionClient();
   const cleanBase = baseSlug || "producto";
   let candidate = cleanBase;
   let counter = 2;
@@ -68,7 +68,7 @@ export async function createProduct(
   const values = parsed.data;
   const slug = await ensureUniqueSlug(slugify(values.title));
 
-  const supabase = createAdminClient();
+  const supabase = await createSessionClient();
   const { data, error } = await supabase
     .from("products")
     .insert({
@@ -109,7 +109,7 @@ export async function updateProduct(
   const values = parsed.data;
   const slug = await ensureUniqueSlug(slugify(values.title), id);
 
-  const supabase = createAdminClient();
+  const supabase = await createSessionClient();
   const { data, error } = await supabase
     .from("products")
     .update({
@@ -141,7 +141,7 @@ export async function toggleProduct(
     return { success: false, error: (err as Error).message };
   }
 
-  const supabase = createAdminClient();
+  const supabase = await createSessionClient();
   const { data: current, error: fetchError } = await supabase
     .from("products")
     .select("is_active, is_featured")
@@ -175,7 +175,7 @@ export async function deleteProduct(id: string): Promise<ActionState> {
     return { success: false, error: (err as Error).message };
   }
 
-  const supabase = createAdminClient();
+  const supabase = await createSessionClient();
   const { error } = await supabase.from("products").delete().eq("id", id);
 
   if (error) {

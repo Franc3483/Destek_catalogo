@@ -1,10 +1,10 @@
-import { createAdminClient } from "@/lib/supabase/server";
+import { createSessionClient } from "@/lib/supabase/server";
 import { ProductForm } from "@/components/ProductForm";
 
 export const dynamic = "force-dynamic";
 
 export default async function NewProductPage() {
-  const supabase = createAdminClient();
+  const supabase = await createSessionClient();
   const { data: categories } = await supabase
     .from("categories")
     .select("id, name")

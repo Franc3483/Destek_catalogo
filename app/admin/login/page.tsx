@@ -1,12 +1,9 @@
 import { AdminAuthForm } from "@/components/AdminAuthForm";
-import { getAuthorizedAdminEmail } from "@/lib/admin-config";
 
-// El correo autorizado se lee en cada request para respetar el valor vigente
-// de ADMIN_EMAIL en el servidor (no queda "horneado" en el build).
+// El correo del administrador se resuelve en el servidor y nunca se muestra
+// en la interfaz.
 export const dynamic = "force-dynamic";
 
 export default function LoginPage() {
-  const adminEmail = getAuthorizedAdminEmail();
-
-  return <AdminAuthForm adminEmail={adminEmail} />;
+  return <AdminAuthForm />;
 }

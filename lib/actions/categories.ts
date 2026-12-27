@@ -1,6 +1,6 @@
 "use server";
 
-import { createAdminClient } from "@/lib/supabase/server";
+import { createSessionClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 import { categorySchema, slugify, type CategoryInput } from "@/lib/validations";
 import { revalidatePath } from "next/cache";
@@ -35,7 +35,7 @@ export async function createCategory(
     return { success: false, error: parsed.error.errors[0]?.message || "Datos inválidos" };
   }
 
-  const supabase = createAdminClient();
+  const supabase = await createSessionClient();
   const { data, error } = await supabase
     .from("categories")
     .insert(parsed.data)
@@ -76,7 +76,7 @@ export async function updateCategory(
     return { success: false, error: parsed.error.errors[0]?.message || "Datos inválidos" };
   }
 
-  const supabase = createAdminClient();
+  const supabase = await createSessionClient();
   const { data, error } = await supabase
     .from("categories")
     .update(parsed.data)
@@ -100,7 +100,7 @@ export async function deleteCategory(id: string): Promise<CategoryActionState> {
     return { success: false, error: (err as Error).message };
   }
 
-  const supabase = createAdminClient();
+  const supabase = await createSessionClient();
   const { error } = await supabase.from("categories").delete().eq("id", id);
 
   if (error) {

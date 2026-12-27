@@ -43,6 +43,11 @@ catalogo-afiliados/
 4. El script es **re-ejecutable**: incluye los `GRANT` que el rol `anon`
    necesita sobre `categories` y `products`. Si la API responde
    `permission denied for table categories`, vuelve a ejecutar el script completo.
+5. Ejecuta también **`sql/admin-policies.sql`** (o el bloque final de
+   `schema.sql`). Son las políticas RLS que permiten al administrador
+   **crear, editar y borrar** productos, categorías y registrar clics.
+   **Son necesarias** para que el panel funcione: las escrituras se hacen con
+   la sesión del usuario, no con la service role key.
 
 ## 2. Variables de entorno
 
