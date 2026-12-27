@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { createSessionClient } from "@/lib/supabase/server";
+import { withReadFallback } from "@/lib/supabase/server";
 import { ProductForm } from "@/components/ProductForm";
 
 export const dynamic = "force-dynamic";
@@ -10,17 +10,23 @@ export default async function EditProductPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = await createSessionClient();
 
-  const [{ data: product, error }, { data: categories }] = await Promise.all([
-    supabase.from("products").select("*").eq("id", id).single(),
-    supabase
-      .from("categories")
-      .select("id, name")
-      .order("sort_order", { ascending: true }),
+  const [productResult, categoriesResult] = await Promise.all([
+    withReadFallback<any>((supabase) =>
+      supabase.from("products").select("*").eq("id", id).single()
+    ),
+    withReadFallback<{ id: string; name: string }[]>((supabase) =>
+      supabase
+        .from("categories")
+        .select("id, name")
+        .order("sort_order", { ascending: true })
+    ),
   ]);
 
-  if (error || !product) {
+  const product = productResult.data;
+  const categories = categoriesResult.data;
+
+  if (productResult.error || !product) {
     notFound();
   }
 

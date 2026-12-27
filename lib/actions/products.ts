@@ -1,6 +1,6 @@
 "use server";
 
-import { createSessionClient } from "@/lib/supabase/server";
+import { withReadFallback, withWriteFallback } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 import { describeSupabaseError } from "@/lib/errors";
 import { productSchema, slugify, type ProductInput } from "@/lib/validations";
@@ -31,17 +31,18 @@ function parseProductFormData(formData: FormData): ProductInput {
 }
 
 async function ensureUniqueSlug(baseSlug: string, excludeId?: string): Promise<string> {
-  const supabase = await createSessionClient();
   const cleanBase = baseSlug || "producto";
   let candidate = cleanBase;
   let counter = 2;
 
   while (counter < 20) {
-    let query = supabase.from("products").select("id").eq("slug", candidate);
-    if (excludeId) {
-      query = query.neq("id", excludeId);
-    }
-    const { data } = await query.maybeSingle();
+    const { data } = await withReadFallback<{ id: string } | null>((supabase) => {
+      let query = supabase.from("products").select("id").eq("slug", candidate);
+      if (excludeId) {
+        query = query.neq("id", excludeId);
+      }
+      return query.maybeSingle();
+    });
     if (!data) return candidate;
     candidate = `${cleanBase}-${counter}`;
     counter++;
@@ -69,17 +70,18 @@ export async function createProduct(
   const values = parsed.data;
   const slug = await ensureUniqueSlug(slugify(values.title));
 
-  const supabase = await createSessionClient();
-  const { data, error } = await supabase
-    .from("products")
-    .insert({
-      ...values,
-      slug,
-      price_ref: values.price_ref ? parseFloat(values.price_ref) : null,
-      category_id: values.category_id || null,
-    })
-    .select()
-    .single();
+  const { data, error } = await withWriteFallback<typeof values>((supabase) =>
+    supabase
+      .from("products")
+      .insert({
+        ...values,
+        slug,
+        price_ref: values.price_ref ? parseFloat(values.price_ref) : null,
+        category_id: values.category_id || null,
+      })
+      .select()
+      .single()
+  );
 
   if (error) {
     return { success: false, error: describeSupabaseError(error.message, "Error al crear producto") };
@@ -110,18 +112,19 @@ export async function updateProduct(
   const values = parsed.data;
   const slug = await ensureUniqueSlug(slugify(values.title), id);
 
-  const supabase = await createSessionClient();
-  const { data, error } = await supabase
-    .from("products")
-    .update({
-      ...values,
-      slug,
-      price_ref: values.price_ref ? parseFloat(values.price_ref) : null,
-      category_id: values.category_id || null,
-    })
-    .eq("id", id)
-    .select()
-    .single();
+  const { data, error } = await withWriteFallback<typeof values>((supabase) =>
+    supabase
+      .from("products")
+      .update({
+        ...values,
+        slug,
+        price_ref: values.price_ref ? parseFloat(values.price_ref) : null,
+        category_id: values.category_id || null,
+      })
+      .eq("id", id)
+      .select()
+      .single()
+  );
 
   if (error) {
     return { success: false, error: describeSupabaseError(error.message, "Error al actualizar producto") };
@@ -142,12 +145,16 @@ export async function toggleProduct(
     return { success: false, error: (err as Error).message };
   }
 
-  const supabase = await createSessionClient();
-  const { data: current, error: fetchError } = await supabase
-    .from("products")
-    .select("is_active, is_featured")
-    .eq("id", id)
-    .single();
+  const { data: current, error: fetchError } = await withReadFallback<{
+    is_active: boolean;
+    is_featured: boolean;
+  } | null>((supabase) =>
+    supabase
+      .from("products")
+      .select("is_active, is_featured")
+      .eq("id", id)
+      .single()
+  );
 
   if (fetchError || !current) {
     return { success: false, error: "Producto no encontrado" };
@@ -155,10 +162,12 @@ export async function toggleProduct(
 
   const currentValues = current as { [K in ToggleField]: boolean };
 
-  const { error } = await supabase
-    .from("products")
-    .update({ [field]: !currentValues[field] })
-    .eq("id", id);
+  const { error } = await withWriteFallback<unknown>((supabase) =>
+    supabase
+      .from("products")
+      .update({ [field]: !currentValues[field] })
+      .eq("id", id)
+  );
 
   if (error) {
     return { success: false, error: describeSupabaseError(error.message) };
@@ -176,8 +185,9 @@ export async function deleteProduct(id: string): Promise<ActionState> {
     return { success: false, error: (err as Error).message };
   }
 
-  const supabase = await createSessionClient();
-  const { error } = await supabase.from("products").delete().eq("id", id);
+  const { error } = await withWriteFallback<unknown>((supabase) =>
+    supabase.from("products").delete().eq("id", id)
+  );
 
   if (error) {
     return { success: false, error: describeSupabaseError(error.message) };

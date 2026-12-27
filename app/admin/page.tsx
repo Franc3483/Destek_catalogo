@@ -1,4 +1,4 @@
-import { createSessionClient } from "@/lib/supabase/server";
+import { withReadFallback } from "@/lib/supabase/server";
 import ProductTable from "@/components/ProductTable";
 import CategoryManager from "@/components/CategoryManager";
 import Link from "next/link";
@@ -7,24 +7,26 @@ import { Package, CheckCircle2, Sparkles, MousePointerClick, Plus } from "lucide
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const supabase = await createSessionClient();
-
-  const [allProductsRes, categoriesRes] = await Promise.all([
-    supabase
-      .from("products")
-      .select(
-        "id, title, slug, image_url, price_ref, currency, is_active, is_featured, clicks_count, categories(name)"
-      )
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("categories")
-      .select("*")
-      .order("sort_order", { ascending: true }),
+  const [productsResult, categoriesResult] = await Promise.all([
+    withReadFallback<any[]>((supabase) =>
+      supabase
+        .from("products")
+        .select(
+          "id, title, slug, image_url, price_ref, currency, is_active, is_featured, clicks_count, categories(name)"
+        )
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: false })
+    ),
+    withReadFallback<any[]>((supabase) =>
+      supabase
+        .from("categories")
+        .select("*")
+        .order("sort_order", { ascending: true })
+    ),
   ]);
 
-  const products = (allProductsRes.data || []) as any[];
-  const categories = (categoriesRes.data || []) as any[];
+  const products = productsResult.data || [];
+  const categories = categoriesResult.data || [];
 
   const totalCount = products.length;
   const activeCount = products.filter((p) => p.is_active).length;

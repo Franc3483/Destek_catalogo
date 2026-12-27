@@ -1,6 +1,6 @@
 "use server";
 
-import { createSessionClient } from "@/lib/supabase/server";
+import { withWriteFallback } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 import { describeSupabaseError } from "@/lib/errors";
 import { categorySchema, slugify, type CategoryInput } from "@/lib/validations";
@@ -36,12 +36,13 @@ export async function createCategory(
     return { success: false, error: parsed.error.errors[0]?.message || "Datos inválidos" };
   }
 
-  const supabase = await createSessionClient();
-  const { data, error } = await supabase
-    .from("categories")
-    .insert(parsed.data)
-    .select()
-    .single();
+  const { data, error } = await withWriteFallback<typeof parsed.data>((supabase) =>
+    supabase
+      .from("categories")
+      .insert(parsed.data)
+      .select()
+      .single()
+  );
 
   if (error) {
     return { success: false, error: describeSupabaseError(error.message, "Error al crear categoría") };
@@ -77,13 +78,14 @@ export async function updateCategory(
     return { success: false, error: parsed.error.errors[0]?.message || "Datos inválidos" };
   }
 
-  const supabase = await createSessionClient();
-  const { data, error } = await supabase
-    .from("categories")
-    .update(parsed.data)
-    .eq("id", id)
-    .select()
-    .single();
+  const { data, error } = await withWriteFallback<typeof parsed.data>((supabase) =>
+    supabase
+      .from("categories")
+      .update(parsed.data)
+      .eq("id", id)
+      .select()
+      .single()
+  );
 
   if (error) {
     return { success: false, error: describeSupabaseError(error.message, "Error al actualizar categoría") };
@@ -101,8 +103,9 @@ export async function deleteCategory(id: string): Promise<CategoryActionState> {
     return { success: false, error: (err as Error).message };
   }
 
-  const supabase = await createSessionClient();
-  const { error } = await supabase.from("categories").delete().eq("id", id);
+  const { error } = await withWriteFallback<unknown>((supabase) =>
+    supabase.from("categories").delete().eq("id", id)
+  );
 
   if (error) {
     return { success: false, error: describeSupabaseError(error.message) };
