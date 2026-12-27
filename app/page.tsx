@@ -197,6 +197,7 @@ export default async function HomePage({
                             <img
                               src={spotlightProduct.image_url}
                               alt={spotlightProduct.title}
+                              referrerPolicy="no-referrer"
                               className="max-h-full max-w-full object-contain"
                             />
                           ) : (

@@ -168,6 +168,7 @@ export function StorefrontProvider({
                 <img
                   src={quickViewProduct.image_url}
                   alt={quickViewProduct.title}
+                  referrerPolicy="no-referrer"
                   className="max-h-72 w-auto object-contain"
                 />
               ) : (
@@ -351,6 +352,7 @@ export function StorefrontProvider({
                           <img
                             src={item.image_url}
                             alt={item.title}
+                            referrerPolicy="no-referrer"
                             className="max-h-full max-w-full object-contain"
                           />
                         ) : (

@@ -56,6 +56,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState(product?.image_url || "");
+  const [imgError, setImgError] = useState(false);
   const [titleValue, setTitleValue] = useState(product?.title || "");
   const [descriptionValue, setDescriptionValue] = useState(
     product?.short_description || ""
@@ -81,7 +82,10 @@ export function ProductForm({ categories, product }: ProductFormProps) {
   function applyImportedData(data: NonNullable<ImportProductState["data"]>) {
     if (data.title) setTitleValue(data.title);
     if (data.description) setDescriptionValue(data.description);
-    if (data.image) setPreviewUrl(data.image);
+    if (data.image) {
+      setImgError(false);
+      setPreviewUrl(data.image);
+    }
     if (data.price !== null && data.price !== undefined) {
       setPriceValue(String(data.price));
       setCurrencyValue(data.currency || "MXN");
@@ -468,7 +472,10 @@ export function ProductForm({ categories, product }: ProductFormProps) {
                 name="image_url"
                 type="url"
                 value={previewUrl}
-                onChange={(e) => setPreviewUrl(e.target.value)}
+                onChange={(e) => {
+                  setImgError(false);
+                  setPreviewUrl(e.target.value);
+                }}
                 placeholder="https://http2.mlstatic.com/..."
                 className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
               />
@@ -477,15 +484,23 @@ export function ProductForm({ categories, product }: ProductFormProps) {
 
           {/* Vista previa de imagen */}
           <div className="border border-slate-200 rounded-xl bg-slate-50 p-3 flex flex-col items-center justify-center h-40">
-            {previewUrl ? (
+            {previewUrl.trim() && !imgError ? (
               <img
-                src={previewUrl}
+                key={previewUrl.trim()}
+                src={previewUrl.trim()}
                 alt="Vista previa"
+                referrerPolicy="no-referrer"
                 className="max-h-full max-w-full object-contain rounded"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).style.display = "none";
-                }}
+                onError={() => setImgError(true)}
               />
+            ) : imgError ? (
+              <div className="flex flex-col items-center text-amber-600 gap-1.5 text-center px-2">
+                <ImageIcon className="w-7 h-7 stroke-[1.5]" />
+                <span className="text-xs font-medium">
+                  No se pudo cargar la vista previa. Verifica que sea un enlace
+                  directo a la imagen (.jpg, .png, .webp).
+                </span>
+              </div>
             ) : (
               <div className="flex flex-col items-center text-slate-400 gap-1.5">
                 <ImageIcon className="w-8 h-8 stroke-[1.5]" />

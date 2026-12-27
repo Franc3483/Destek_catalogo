@@ -41,6 +41,7 @@ export function ProductCard({ product }: ProductCardProps) {
               src={product.image_url}
               alt={product.title}
               loading="lazy"
+              referrerPolicy="no-referrer"
               className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300"
             />
           ) : (
