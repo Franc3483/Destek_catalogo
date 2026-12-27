@@ -8,7 +8,7 @@ import { cookies } from "next/headers";
 export async function requireAdmin() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const adminEmail = process.env.ADMIN_EMAIL;
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
 
   if (!supabaseUrl || !supabaseAnonKey || !adminEmail) {
     throw new Error("Configuración de autenticación incompleta en el servidor.");
@@ -32,7 +32,7 @@ export async function requireAdmin() {
     error,
   } = await supabase.auth.getUser();
 
-  if (error || !user || user.email !== adminEmail) {
+  if (error || !user || user.email?.toLowerCase() !== adminEmail) {
     throw new Error("No autorizado. Inicia sesión como administrador.");
   }
 
