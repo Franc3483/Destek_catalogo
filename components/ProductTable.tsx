@@ -1,10 +1,10 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toggleProduct, deleteProduct } from "@/lib/actions/products";
-import { ExternalLink, Pencil, Trash2, Star, Package } from "lucide-react";
+import { ExternalLink, Pencil, Trash2, Star, Package, AlertCircle } from "lucide-react";
 
 interface ProductRow {
   id: string;
@@ -26,6 +26,7 @@ interface ProductTableProps {
 export default function ProductTable({ products }: ProductTableProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const formatPrice = (p: ProductRow) => {
     if (p.price_ref === null) return "—";
@@ -36,16 +37,26 @@ export default function ProductTable({ products }: ProductTableProps) {
   };
 
   function handleToggle(id: string, field: "is_active" | "is_featured") {
+    setActionError(null);
     startTransition(async () => {
-      await toggleProduct(id, field);
+      const res = await toggleProduct(id, field);
+      if (!res.success) {
+        setActionError(res.error || "No se pudo actualizar el producto.");
+        return;
+      }
       router.refresh();
     });
   }
 
   function handleDelete(id: string) {
     if (!confirm("¿Eliminar este producto permanentemente?")) return;
+    setActionError(null);
     startTransition(async () => {
-      await deleteProduct(id);
+      const res = await deleteProduct(id);
+      if (!res.success) {
+        setActionError(res.error || "No se pudo eliminar el producto.");
+        return;
+      }
       router.refresh();
     });
   }
@@ -64,6 +75,12 @@ export default function ProductTable({ products }: ProductTableProps) {
 
   return (
     <div className={`overflow-x-auto ${isPending ? "opacity-70 transition-opacity" : ""}`}>
+      {actionError && (
+        <div className="m-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{actionError}</span>
+        </div>
+      )}
       <table className="w-full text-sm text-left border-collapse">
         <thead>
           <tr className="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">

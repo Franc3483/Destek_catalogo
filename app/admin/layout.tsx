@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SignOutButton } from "@/components/SignOutButton";
-import { LayoutDashboard, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 
 export default function AdminLayout({
   children,
@@ -15,10 +15,14 @@ export default function AdminLayout({
             href="/admin"
             className="flex items-center gap-2 font-extrabold text-slate-900 tracking-tight"
           >
-            <span className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
-              <LayoutDashboard className="w-4 h-4" />
+            <span className="w-9 h-9 rounded-lg bg-white border border-slate-200 p-0.5 flex items-center justify-center overflow-hidden shadow-sm">
+              <img
+                src="/logo-cuadrado.jpg"
+                alt="Logo DESTEK Soluciones"
+                className="w-full h-full object-contain rounded-md"
+              />
             </span>
-            <span>Admin OfertasML</span>
+            <span>Admin DESTEK Soluciones</span>
           </Link>
 
           <Link
@@ -41,7 +45,7 @@ export default function AdminLayout({
       </main>
 
       <footer className="py-6 border-t border-slate-200 text-xs text-slate-400 text-center">
-        Catálogo de Afiliados &bull; Panel protegido por Supabase Auth
+        DESTEK Soluciones &bull; Panel protegido por Supabase Auth
       </footer>
     </div>
   );

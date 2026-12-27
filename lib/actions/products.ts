@@ -177,6 +177,8 @@ export async function toggleProduct(
       .from("products")
       .update({ [field]: !currentValues[field] })
       .eq("id", id)
+      .select("id")
+      .single()
   );
 
   if (error) {
@@ -196,7 +198,7 @@ export async function deleteProduct(id: string): Promise<ActionState> {
   }
 
   const { error } = await withWriteFallback<unknown>((supabase) =>
-    supabase.from("products").delete().eq("id", id)
+    supabase.from("products").delete().eq("id", id).select("id").single()
   );
 
   if (error) {

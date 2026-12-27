@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import {
-  ShoppingBag,
   Search,
   Heart,
   ShieldCheck,
@@ -64,15 +63,19 @@ export function StoreHeader({ initialQuery = "" }: StoreHeaderProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 sm:gap-6">
           {/* Logo de tienda */}
           <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-            <div className="w-10 h-10 rounded-xl bg-slate-950 flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-              <ShoppingBag className="w-5 h-5 text-amber-400" />
+            <div className="w-10 h-10 rounded-xl bg-white p-0.5 flex items-center justify-center shadow-sm overflow-hidden border border-amber-500/30 group-hover:scale-105 transition-transform">
+              <img
+                src="/logo-cuadrado.jpg"
+                alt="Logo DESTEK Soluciones"
+                className="w-full h-full object-contain rounded-lg"
+              />
             </div>
             <div className="leading-tight">
-              <span className="font-extrabold text-xl tracking-tight text-slate-950 block">
-                Ofertas<span className="text-blue-700">ML</span>
+              <span className="font-extrabold text-lg sm:text-xl tracking-tight text-slate-950 block">
+                DESTEK <span className="text-emerald-800">Soluciones</span>
               </span>
               <span className="hidden sm:block text-[10px] font-bold uppercase tracking-wider text-slate-800/80">
-                Tienda Online
+                Tienda Online · Mercado Libre
               </span>
             </div>
           </Link>

@@ -141,8 +141,12 @@ export function AdminAuthForm() {
     <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4 py-12">
       <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center mb-3 shadow-sm">
-            <Lock className="w-5 h-5" />
+          <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200 p-1 flex items-center justify-center mb-3 shadow-sm overflow-hidden">
+            <img
+              src="/logo-cuadrado.jpg"
+              alt="Logo Dəstək OfertasML"
+              className="w-full h-full object-contain rounded-xl"
+            />
           </div>
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
             Acceso Administrador
