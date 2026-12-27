@@ -60,10 +60,10 @@ export function StoreHeader({ initialQuery = "" }: StoreHeaderProps) {
 
       {/* Header principal estilo e-commerce */}
       <header className="sticky top-0 z-30 bg-amber-400 border-b border-amber-500/40 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 sm:gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3 sm:gap-6">
           {/* Logo de tienda */}
-          <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-            <div className="w-10 h-10 rounded-xl bg-white p-0.5 flex items-center justify-center shadow-sm overflow-hidden border border-amber-500/30 group-hover:scale-105 transition-transform">
+          <Link href="/" className="flex items-center gap-3 group shrink-0">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white p-1 flex items-center justify-center shadow-md overflow-hidden border border-amber-500/30 group-hover:scale-105 transition-transform">
               <img
                 src="/logo-cuadrado.jpg"
                 alt="Logo DESTEK Soluciones"

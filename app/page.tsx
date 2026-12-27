@@ -144,18 +144,9 @@ export default async function HomePage({
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 {/* Columna izquierda: propuesta de tienda */}
                 <div className="lg:col-span-7 space-y-5">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-white p-1 shadow-lg shadow-black/25 overflow-hidden shrink-0">
-                      <img
-                        src="/logo-cuadrado.jpg"
-                        alt="Logo DESTEK Soluciones"
-                        className="w-full h-full object-contain rounded-xl"
-                      />
-                    </div>
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      DESTEK Soluciones · Tienda de ofertas verificadas
-                    </div>
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    DESTEK Soluciones · Tienda de ofertas verificadas
                   </div>
 
                   <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.12]">
