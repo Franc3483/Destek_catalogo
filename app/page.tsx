@@ -2,10 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { ProductCard } from "@/components/ProductCard";
 import { SearchFilters } from "@/components/SearchFilters";
 import { StoreHeader } from "@/components/StoreHeader";
-import {
-  StorefrontProvider,
-  formatPrice,
-} from "@/components/StorefrontProvider";
+import { StorefrontProvider } from "@/components/StorefrontProvider";
+import { formatPrice } from "@/lib/format";
 import { sanitizeSearchTerm } from "@/lib/validations";
 import Link from "next/link";
 import {

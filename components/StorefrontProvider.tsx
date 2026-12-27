@@ -42,14 +42,7 @@ const StorefrontContext = createContext<StorefrontContextValue | null>(null);
 
 const STORAGE_KEY = "ofertasml_favorites_v1";
 
-export function formatPrice(price: number | null, currency: string) {
-  if (price === null || price === undefined) return null;
-  return new Intl.NumberFormat("es-MX", {
-    style: "currency",
-    currency: currency || "MXN",
-    maximumFractionDigits: 2,
-  }).format(price);
-}
+import { formatPrice } from "@/lib/format";
 
 export function useStorefront() {
   const ctx = useContext(StorefrontContext);

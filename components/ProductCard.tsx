@@ -13,9 +13,9 @@ import {
 } from "lucide-react";
 import {
   useStorefront,
-  formatPrice,
   type StoreProduct,
 } from "@/components/StorefrontProvider";
+import { formatPrice } from "@/lib/format";
 
 export interface ProductCardProps {
   product: StoreProduct;
