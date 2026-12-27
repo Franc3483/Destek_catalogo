@@ -65,7 +65,9 @@ async function runQuery<T>(
 }
 
 function isPermissionError(message: string): boolean {
-  return /permission denied|row-level security|42501/i.test(message || "");
+  return /permission denied|row-level security|42501|Cannot coerce the result to a single JSON object|PGRST116/i.test(
+    message || ""
+  );
 }
 
 /**
