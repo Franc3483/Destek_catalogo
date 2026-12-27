@@ -144,9 +144,18 @@ export default async function HomePage({
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 {/* Columna izquierda: propuesta de tienda */}
                 <div className="lg:col-span-7 space-y-5">
-                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Selección de ofertas y favoritos del momento
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-white p-1 shadow-lg shadow-black/25 overflow-hidden shrink-0">
+                      <img
+                        src="/logo-cuadrado.jpg"
+                        alt="Logo Dəstək OfertasML"
+                        className="w-full h-full object-contain rounded-xl"
+                      />
+                    </div>
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Selección de ofertas y favoritos del momento
+                    </div>
                   </div>
 
                   <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.12]">
@@ -405,8 +414,12 @@ export default async function HomePage({
               {/* Marca */}
               <div className="md:col-span-5 space-y-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-amber-400 flex items-center justify-center">
-                    <ShoppingBag className="w-5 h-5 text-slate-950" />
+                  <div className="w-10 h-10 rounded-xl bg-white p-0.5 flex items-center justify-center shadow-sm overflow-hidden">
+                    <img
+                      src="/logo-cuadrado.jpg"
+                      alt="Logo Dəstək OfertasML"
+                      className="w-full h-full object-contain rounded-lg"
+                    />
                   </div>
                   <span className="font-extrabold text-lg text-white">
                     Ofertas<span className="text-amber-400">ML</span>
