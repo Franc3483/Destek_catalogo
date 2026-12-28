@@ -351,7 +351,7 @@ export function StorefrontProvider({
                   setQuickViewProduct(null);
                   openReportModal(target);
                 }}
-                className="mt-3 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 text-xs font-semibold text-slate-600 hover:text-amber-800 transition-colors"
+                className="mt-3 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 hover:border-amber-300 text-xs font-semibold text-amber-800 transition-colors"
               >
                 <Flag className="w-3.5 h-3.5 shrink-0" />
                 {isReported(quickViewProduct.id)

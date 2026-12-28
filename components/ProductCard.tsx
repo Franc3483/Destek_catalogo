@@ -168,7 +168,7 @@ export function ProductCard({ product }: ProductCardProps) {
             className={`w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-colors ${
               reported
                 ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-                : "text-slate-600 bg-slate-50 border-slate-200/90 hover:text-amber-800 hover:bg-amber-50 hover:border-amber-300"
+                : "text-amber-800 bg-amber-50/70 border-amber-200 hover:bg-amber-100 hover:border-amber-300"
             }`}
           >
             {reported ? (
