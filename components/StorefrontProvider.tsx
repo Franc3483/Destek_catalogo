@@ -53,6 +53,7 @@ const StorefrontContext = createContext<StorefrontContextValue | null>(null);
 const STORAGE_KEY = "ofertasml_favorites_v1";
 
 import { formatPrice } from "@/lib/format";
+import { SmartProductImage } from "@/components/SmartProductImage";
 
 export function useStorefront() {
   const ctx = useContext(StorefrontContext);
@@ -225,10 +226,9 @@ export function StorefrontProvider({
                 </span>
               )}
               {quickViewProduct.image_url && !quickViewImgError ? (
-                <img
+                <SmartProductImage
                   src={quickViewProduct.image_url}
                   alt={quickViewProduct.title}
-                  referrerPolicy="no-referrer"
                   onError={() => setQuickViewImgError(true)}
                   className="max-h-full max-w-full w-auto h-auto object-contain m-auto block"
                 />

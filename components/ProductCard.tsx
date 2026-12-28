@@ -18,6 +18,7 @@ import {
   type StoreProduct,
 } from "@/components/StorefrontProvider";
 import { formatPrice } from "@/lib/format";
+import { SmartProductImage } from "@/components/SmartProductImage";
 
 export interface ProductCardProps {
   product: StoreProduct;
@@ -46,11 +47,10 @@ export function ProductCard({ product }: ProductCardProps) {
           className="w-full h-full flex items-center justify-center focus:outline-none"
         >
           {product.image_url ? (
-            <img
+            <SmartProductImage
               src={product.image_url}
               alt={product.title}
               loading="lazy"
-              referrerPolicy="no-referrer"
               className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300"
             />
           ) : (
