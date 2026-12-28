@@ -18,10 +18,8 @@ import {
   CheckCircle2,
   Loader2,
 } from "lucide-react";
-import {
-  submitProductReport,
-  type ReportReason,
-} from "@/lib/actions/reports";
+import { submitProductReport } from "@/lib/actions/reports";
+import type { ReportReason } from "@/lib/reports";
 
 export interface StoreProduct {
   id: string;

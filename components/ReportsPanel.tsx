@@ -10,10 +10,8 @@ import {
   Pencil,
   ExternalLink,
 } from "lucide-react";
-import {
-  dismissProductReport,
-  type ReportReason,
-} from "@/lib/actions/reports";
+import { dismissProductReport } from "@/lib/actions/reports";
+import type { ReportReason } from "@/lib/reports";
 
 export interface AdminReportItem {
   id: number;

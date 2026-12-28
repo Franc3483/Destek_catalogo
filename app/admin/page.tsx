@@ -2,7 +2,7 @@ import { withReadFallback } from "@/lib/supabase/server";
 import ProductTable from "@/components/ProductTable";
 import CategoryManager from "@/components/CategoryManager";
 import ReportsPanel, { type AdminReportItem } from "@/components/ReportsPanel";
-import { parseReportReferer, REPORT_PREFIX } from "@/lib/actions/reports";
+import { parseReportReferer, REPORT_PREFIX } from "@/lib/reports";
 import Link from "next/link";
 import { Package, CheckCircle2, Sparkles, MousePointerClick, Plus } from "lucide-react";
 
