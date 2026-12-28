@@ -204,7 +204,7 @@ export function StorefrontProvider({
           aria-labelledby="quickview-title"
         >
           <div
-            className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col md:flex-row overflow-hidden"
+            className="relative w-full max-w-4xl h-[90vh] sm:h-[85vh] max-h-[700px] bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col md:flex-row overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -217,7 +217,7 @@ export function StorefrontProvider({
             </button>
 
             {/* Imagen centrada y autoajustada */}
-            <div className="w-full md:w-1/2 h-56 sm:h-72 md:h-auto md:min-h-[420px] bg-slate-50 p-5 sm:p-8 flex items-center justify-center relative border-b md:border-b-0 md:border-r border-slate-100 shrink-0 overflow-hidden">
+            <div className="w-full md:w-1/2 h-[38%] md:h-full bg-slate-50 p-4 sm:p-6 flex items-center justify-center relative border-b md:border-b-0 md:border-r border-slate-100 shrink-0 overflow-hidden">
               {quickViewProduct.badge_text && (
                 <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1 px-3 py-1 text-xs font-bold uppercase tracking-wide bg-amber-400 text-slate-950 rounded-full shadow-sm">
                   <Tag className="w-3 h-3" />
@@ -230,7 +230,7 @@ export function StorefrontProvider({
                   alt={quickViewProduct.title}
                   referrerPolicy="no-referrer"
                   onError={() => setQuickViewImgError(true)}
-                  className="max-h-full max-w-full object-contain mx-auto block"
+                  className="max-h-full max-w-full w-auto h-auto object-contain m-auto block"
                 />
               ) : (
                 <div className="flex flex-col items-center justify-center text-slate-300 gap-2">
@@ -243,7 +243,7 @@ export function StorefrontProvider({
             </div>
 
             {/* Detalles con barra de desplazamiento vertical automática */}
-            <div className="w-full md:w-1/2 flex-1 min-h-0 overflow-y-auto p-5 sm:p-7 flex flex-col">
+            <div className="w-full md:w-1/2 h-[62%] md:h-full overflow-y-auto p-5 sm:p-7 flex flex-col">
               <div className="flex flex-wrap items-center gap-2 mb-2 pr-8">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md">
                   {quickViewProduct.categories?.name || "General"}
