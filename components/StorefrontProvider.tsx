@@ -73,6 +73,7 @@ export function StorefrontProvider({
   const [quickViewProduct, setQuickViewProduct] = useState<StoreProduct | null>(
     null
   );
+  const [quickViewImgError, setQuickViewImgError] = useState(false);
   const [reportProduct, setReportProduct] = useState<StoreProduct | null>(null);
   const [reportReason, setReportReason] = useState<ReportReason>("link_error");
   const [reportNote, setReportNote] = useState("");
@@ -183,7 +184,10 @@ export function StorefrontProvider({
         toggleFavorite,
         removeFavorite,
         openFavorites: () => setIsDrawerOpen(true),
-        openQuickView: (product) => setQuickViewProduct(product),
+        openQuickView: (product) => {
+          setQuickViewImgError(false);
+          setQuickViewProduct(product);
+        },
         openReportModal,
         isReported,
       }}
@@ -193,14 +197,14 @@ export function StorefrontProvider({
       {/* Modal de Vista Rápida del Producto */}
       {quickViewProduct && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150"
           onClick={() => setQuickViewProduct(null)}
           role="dialog"
           aria-modal="true"
           aria-labelledby="quickview-title"
         >
           <div
-            className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col md:grid md:grid-cols-2 overflow-y-auto md:overflow-hidden"
+            className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col md:flex-row overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -213,32 +217,33 @@ export function StorefrontProvider({
             </button>
 
             {/* Imagen centrada y autoajustada */}
-            <div className="bg-slate-50 p-6 sm:p-8 flex items-center justify-center relative border-b md:border-b-0 md:border-r border-slate-100 min-h-[220px] sm:min-h-[280px] md:min-h-[420px] w-full shrink-0">
+            <div className="w-full md:w-1/2 h-56 sm:h-72 md:h-auto md:min-h-[420px] bg-slate-50 p-5 sm:p-8 flex items-center justify-center relative border-b md:border-b-0 md:border-r border-slate-100 shrink-0 overflow-hidden">
               {quickViewProduct.badge_text && (
                 <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1 px-3 py-1 text-xs font-bold uppercase tracking-wide bg-amber-400 text-slate-950 rounded-full shadow-sm">
                   <Tag className="w-3 h-3" />
                   {quickViewProduct.badge_text}
                 </span>
               )}
-              <div className="w-full h-full flex items-center justify-center">
-                {quickViewProduct.image_url ? (
-                  <img
-                    src={quickViewProduct.image_url}
-                    alt={quickViewProduct.title}
-                    referrerPolicy="no-referrer"
-                    className="max-h-[220px] sm:max-h-[280px] md:max-h-[360px] max-w-full w-auto h-auto object-contain mx-auto block"
-                  />
-                ) : (
-                  <div className="flex flex-col items-center justify-center text-slate-300 gap-2">
-                    <Package className="w-12 h-12" />
-                    <span className="text-xs text-slate-400">Sin imagen</span>
-                  </div>
-                )}
-              </div>
+              {quickViewProduct.image_url && !quickViewImgError ? (
+                <img
+                  src={quickViewProduct.image_url}
+                  alt={quickViewProduct.title}
+                  referrerPolicy="no-referrer"
+                  onError={() => setQuickViewImgError(true)}
+                  className="max-h-full max-w-full object-contain mx-auto block"
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center text-slate-300 gap-2">
+                  <Package className="w-12 h-12" />
+                  <span className="text-xs text-slate-400">
+                    Imagen no disponible
+                  </span>
+                </div>
+              )}
             </div>
 
-            {/* Detalles con scroll automático */}
-            <div className="p-5 sm:p-7 flex flex-col min-w-0 min-h-0 md:max-h-[90vh] md:overflow-y-auto">
+            {/* Detalles con barra de desplazamiento vertical automática */}
+            <div className="w-full md:w-1/2 flex-1 min-h-0 overflow-y-auto p-5 sm:p-7 flex flex-col">
               <div className="flex flex-wrap items-center gap-2 mb-2 pr-8">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md">
                   {quickViewProduct.categories?.name || "General"}
