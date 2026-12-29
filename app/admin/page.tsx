@@ -3,8 +3,10 @@ import ProductTable from "@/components/ProductTable";
 import CategoryManager from "@/components/CategoryManager";
 import ReportsPanel, { type AdminReportItem } from "@/components/ReportsPanel";
 import OrdersPanel from "@/components/OrdersPanel";
+import ClickLocationsPanel from "@/components/ClickLocationsPanel";
 import { parseReportReferer, REPORT_PREFIX } from "@/lib/reports";
 import { getStoreInfo } from "@/lib/stores";
+import { summarizeClickLocations, type ClickGeoRow } from "@/lib/geo";
 import type { AdminOrderRequest } from "@/lib/orders";
 import Link from "next/link";
 import { Package, CheckCircle2, MousePointerClick, Plus, Store, ClipboardList } from "lucide-react";
@@ -12,7 +14,7 @@ import { Package, CheckCircle2, MousePointerClick, Plus, Store, ClipboardList } 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const [productsResult, categoriesResult, reportsResult, ordersResult] = await Promise.all([
+  const [productsResult, categoriesResult, reportsResult, ordersResult, geoResult] = await Promise.all([
     withReadFallback<any[]>((supabase) =>
       supabase
         .from("products")
@@ -41,10 +43,27 @@ export default async function AdminPage() {
         .order("created_at", { ascending: false })
         .limit(100)
     ),
+    withReadFallback<ClickGeoRow[]>((supabase) =>
+      supabase
+        .from("click_events")
+        .select("country, region, city, clicked_at")
+        .or(`referer.is.null,referer.not.like.${REPORT_PREFIX}%`)
+        .order("clicked_at", { ascending: false })
+        .limit(500)
+    ),
   ]);
 
   const products = productsResult.data || [];
   const categories = categoriesResult.data || [];
+  const geoColumnsMissing = Boolean(
+    geoResult.error &&
+      /country|region|city|column .* does not exist|schema cache/i.test(
+        geoResult.error.message
+      )
+  );
+  const geoSummary = summarizeClickLocations(
+    geoColumnsMissing ? [] : geoResult.data || []
+  );
   const ordersTableMissing = Boolean(
     ordersResult.error &&
       /order_requests|relation .* does not exist|schema cache/i.test(
@@ -234,6 +253,12 @@ export default async function AdminPage() {
         </div>
         <ProductTable products={products} />
       </div>
+
+      {/* Ubicación geográfica de los clics */}
+      <ClickLocationsPanel
+        summary={geoSummary}
+        columnsMissing={geoColumnsMissing}
+      />
 
       {/* Reportes de visitantes */}
       <ReportsPanel reports={reports} />

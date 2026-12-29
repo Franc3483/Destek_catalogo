@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { safeDecodeHeader } from "@/lib/geo";
 import { z } from "zod";
 
 const paramsSchema = z.object({ slug: z.string().min(1) });
@@ -20,6 +21,11 @@ export async function GET(
   // visibles para cualquiera según la política RLS.
   const supabase = createClient();
   const referer = _request.headers.get("referer") || undefined;
+  const country = safeDecodeHeader(_request.headers.get("x-vercel-ip-country"));
+  const region = safeDecodeHeader(
+    _request.headers.get("x-vercel-ip-country-region")
+  );
+  const city = safeDecodeHeader(_request.headers.get("x-vercel-ip-city"));
 
   const { data: product, error } = await supabase
     .from("products")
@@ -51,10 +57,22 @@ export async function GET(
     await admin.rpc("increment_product_clicks", {
       p_product_id: product.id,
     });
-    await admin.from("click_events").insert({
+    const { error: insertError } = await admin.from("click_events").insert({
       product_id: product.id,
       referer,
+      country,
+      region,
+      city,
     });
+    if (
+      insertError &&
+      /country|region|city|schema cache/i.test(insertError.message)
+    ) {
+      await admin.from("click_events").insert({
+        product_id: product.id,
+        referer,
+      });
+    }
   } catch (err) {
     console.warn("No se pudo registrar el clic:", err);
   }

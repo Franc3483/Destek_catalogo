@@ -43,7 +43,10 @@ create table if not exists public.click_events (
   id bigserial primary key,
   product_id uuid references public.products(id) on delete cascade,
   clicked_at timestamptz default now(),
-  referer text
+  referer text,
+  country text,
+  region text,
+  city text
 );
 
 -- Índices para consultas frecuentes
