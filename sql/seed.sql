@@ -30,7 +30,8 @@ insert into public.categories (name, slug, sort_order) values
   ('Mascotas', 'mascotas', 24),
   ('Construcción', 'construccion', 25),
   ('Alimentos y Bebidas', 'alimentos-y-bebidas', 26),
-  ('Antigüedades y Colecciones', 'antiguedades-y-colecciones', 27)
+  ('Antigüedades y Colecciones', 'antiguedades-y-colecciones', 27),
+  ('Servicios', 'servicios', 28)
 on conflict (slug) do nothing;
 
 -- ============================================================================

@@ -59,6 +59,10 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
   "construccion": ["construccion", "obra", "cemento", "herramientas de construccion"],
   "alimentos-y-bebidas": ["alimento", "alimentos", "bebida", "bebidas", "despensa", "abarrotes"],
   "antiguedades-y-colecciones": ["antiguedad", "antiguedades", "coleccion", "moneda", "arte antiguo"],
+  "servicios": [
+    "servicio", "servicios", "instalacion", "mantenimiento", "reparacion",
+    "soporte", "asesoria", "consultoria", "configuracion", "limpieza",
+  ],
 };
 
 function normalize(value: string): string {
