@@ -12,12 +12,14 @@ import {
   ShieldCheck,
   Flag,
   CheckCircle2,
+  ClipboardList,
 } from "lucide-react";
 import {
   useStorefront,
   type StoreProduct,
 } from "@/components/StorefrontProvider";
 import { formatPrice } from "@/lib/format";
+import { isOrderRequestProduct } from "@/lib/orders";
 import { SmartProductImage } from "@/components/SmartProductImage";
 
 export interface ProductCardProps {
@@ -30,11 +32,15 @@ export function ProductCard({ product }: ProductCardProps) {
     toggleFavorite,
     openQuickView,
     openReportModal,
+    openOrderModal,
     isReported,
   } = useStorefront();
   const saved = isFavorite(product.id);
   const reported = isReported(product.id);
   const formattedPrice = formatPrice(product.price_ref, product.currency);
+  const hasAffiliateUrl = Boolean(product.affiliate_url && product.affiliate_url.trim());
+  const usesOrderForm = isOrderRequestProduct(product);
+  const isOrderOnly = Boolean(usesOrderForm && !hasAffiliateUrl);
 
   const primaryImage = product.image_url || product.image_url_2 || null;
   const secondaryImage =
@@ -134,9 +140,22 @@ export function ProductCard({ product }: ProductCardProps) {
           <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md truncate max-w-[160px]">
             {product.categories?.name || "General"}
           </span>
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-            Tienda oficial
+          <span
+            className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
+              isOrderOnly ? "text-teal-700" : "text-emerald-700"
+            }`}
+          >
+            {isOrderOnly ? (
+              <>
+                <ClipboardList className="w-3.5 h-3.5 shrink-0" />
+                Bajo pedido
+              </>
+            ) : (
+              <>
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                Tienda oficial
+              </>
+            )}
           </span>
         </div>
 
@@ -171,20 +190,44 @@ export function ProductCard({ product }: ProductCardProps) {
               </span>
             )}
             <span className="block text-[11px] text-emerald-700 font-medium mt-0.5">
-              Compra directa con garantía oficial
+              {isOrderOnly
+                ? "Te cotizamos con envío antes de pagar"
+                : "Compra directa con garantía oficial"}
             </span>
           </div>
 
-          <Link
-            href={`/go/${product.slug}`}
-            target="_blank"
-            rel="noopener noreferrer sponsored"
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-bold rounded-xl shadow-sm hover:shadow transition-all"
-          >
-            <ShoppingBag className="w-4 h-4 shrink-0" />
-            <span>Comprar en tienda oficial</span>
-            <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-80" />
-          </Link>
+          {hasAffiliateUrl ? (
+            <Link
+              href={`/go/${product.slug}`}
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-bold rounded-xl shadow-sm hover:shadow transition-all"
+            >
+              <ShoppingBag className="w-4 h-4 shrink-0" />
+              <span>Comprar en tienda oficial</span>
+              <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-80" />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openOrderModal(product)}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white text-sm font-bold rounded-xl shadow-sm hover:shadow transition-all"
+            >
+              <ClipboardList className="w-4 h-4 shrink-0" />
+              <span>Solicitar pedido / cotización</span>
+            </button>
+          )}
+
+          {hasAffiliateUrl && usesOrderForm && (
+            <button
+              type="button"
+              onClick={() => openOrderModal(product)}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-teal-200 bg-teal-50/70 hover:bg-teal-100 text-teal-800 text-xs font-semibold transition-colors"
+            >
+              <ClipboardList className="w-3.5 h-3.5 shrink-0" />
+              <span>Solicitar cotización / pedido</span>
+            </button>
+          )}
 
           <button
             type="button"

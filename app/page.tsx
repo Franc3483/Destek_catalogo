@@ -5,6 +5,7 @@ import { StoreHeader } from "@/components/StoreHeader";
 import { StorefrontProvider } from "@/components/StorefrontProvider";
 import { formatPrice } from "@/lib/format";
 import { sanitizeSearchTerm } from "@/lib/validations";
+import { buildOrderMailtoHref } from "@/lib/stores";
 import Link from "next/link";
 import {
   ShoppingBag,
@@ -17,6 +18,7 @@ import {
   ExternalLink,
   ArrowRight,
   Package,
+  Mail,
 } from "lucide-react";
 
 interface Category {
@@ -37,6 +39,8 @@ interface ProductBase {
   image_url: string | null;
   image_url_2?: string | null;
   affiliate_url: string;
+  store_name?: string | null;
+  contact_email?: string | null;
   badge_text: string | null;
   is_featured: boolean;
   is_active: boolean;
@@ -219,16 +223,30 @@ export default async function HomePage({
                         </div>
                       </div>
 
-                      <Link
-                        href={`/go/${spotlightProduct.slug}`}
-                        target="_blank"
-                        rel="noopener noreferrer sponsored"
-                        className="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-sm transition-colors"
-                      >
-                        <ShoppingBag className="w-4 h-4" />
-                        <span>Comprar ahora en tienda oficial</span>
-                        <ExternalLink className="w-4 h-4" />
-                      </Link>
+                      {spotlightProduct.affiliate_url &&
+                      spotlightProduct.affiliate_url.trim() ? (
+                        <Link
+                          href={`/go/${spotlightProduct.slug}`}
+                          target="_blank"
+                          rel="noopener noreferrer sponsored"
+                          className="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-sm transition-colors"
+                        >
+                          <ShoppingBag className="w-4 h-4" />
+                          <span>Comprar ahora en tienda oficial</span>
+                          <ExternalLink className="w-4 h-4" />
+                        </Link>
+                      ) : spotlightProduct.contact_email ? (
+                        <a
+                          href={
+                            buildOrderMailtoHref(spotlightProduct) ||
+                            `mailto:${spotlightProduct.contact_email}`
+                          }
+                          className="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold rounded-xl shadow-sm transition-colors"
+                        >
+                          <Mail className="w-4 h-4" />
+                          <span>Solicitar pedido / disponibilidad</span>
+                        </a>
+                      ) : null}
                     </div>
                   </div>
                 )}

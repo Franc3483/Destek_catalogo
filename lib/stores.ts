@@ -197,3 +197,23 @@ export function getStoreInfo(
     isAutoDetected: true,
   };
 }
+
+export function isIndependentStore(
+  storeName: string | null | undefined
+): boolean {
+  if (!storeName) return false;
+  return storeName.toLowerCase().includes("independiente");
+}
+
+export function buildOrderMailtoHref(product: {
+  title: string;
+  contact_email?: string | null;
+}): string | null {
+  const email = product.contact_email?.trim();
+  if (!email) return null;
+  const subject = `Pedido / disponibilidad: ${product.title}`;
+  const body = `Hola, me interesa el producto "${product.title}". ¿Podrían confirmarme disponibilidad y cómo realizar el pedido?`;
+  return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(
+    subject
+  )}&body=${encodeURIComponent(body)}`;
+}

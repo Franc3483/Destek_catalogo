@@ -4,8 +4,8 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toggleProduct, deleteProduct } from "@/lib/actions/products";
-import { getStoreInfo } from "@/lib/stores";
-import { ExternalLink, Pencil, Trash2, Star, Package, AlertCircle, Store } from "lucide-react";
+import { buildOrderMailtoHref, getStoreInfo } from "@/lib/stores";
+import { ExternalLink, Pencil, Trash2, Star, Package, AlertCircle, Store, Mail } from "lucide-react";
 
 interface ProductRow {
   id: string;
@@ -14,6 +14,7 @@ interface ProductRow {
   image_url: string | null;
   affiliate_url: string;
   store_name?: string | null;
+  contact_email?: string | null;
   price_ref: number | null;
   currency: string;
   is_active: boolean;
@@ -190,10 +191,17 @@ export default function ProductTable({ products }: ProductTableProps) {
                     <Store className="w-3 h-3 shrink-0" />
                     {p.storeInfo.label}
                   </span>
-                  {p.storeInfo.hostname && (
-                    <span className="text-[11px] text-slate-400 truncate max-w-[160px] pl-1">
-                      {p.storeInfo.hostname}
+                  {p.contact_email ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] text-teal-700 truncate max-w-[180px] pl-1">
+                      <Mail className="w-3 h-3 shrink-0" />
+                      {p.contact_email}
                     </span>
+                  ) : (
+                    p.storeInfo.hostname && (
+                      <span className="text-[11px] text-slate-400 truncate max-w-[160px] pl-1">
+                        {p.storeInfo.hostname}
+                      </span>
+                    )
                   )}
                 </div>
               </td>
@@ -244,14 +252,26 @@ export default function ProductTable({ products }: ProductTableProps) {
               </td>
               <td className="py-3.5 px-4">
                 <div className="flex items-center justify-end gap-2">
-                  <Link
-                    href={`/go/${p.slug}`}
-                    target="_blank"
-                    title="Probar enlace de afiliado"
-                    className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                  </Link>
+                  {p.affiliate_url ? (
+                    <Link
+                      href={`/go/${p.slug}`}
+                      target="_blank"
+                      title="Probar enlace de afiliado"
+                      className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                    </Link>
+                  ) : (
+                    p.contact_email && (
+                      <a
+                        href={buildOrderMailtoHref(p) || `mailto:${p.contact_email}`}
+                        title={`Enviar correo a ${p.contact_email}`}
+                        className="p-1.5 text-teal-600 hover:text-teal-700 hover:bg-teal-50 rounded-lg transition-colors"
+                      >
+                        <Mail className="w-4 h-4" />
+                      </a>
+                    )
+                  )}
                   <Link
                     href={`/admin/products/${p.id}/edit`}
                     title="Editar"

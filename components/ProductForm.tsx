@@ -19,6 +19,7 @@ import {
   STORE_NAME_MAX_LENGTH,
   STORE_PRESETS,
   getStoreInfo,
+  isIndependentStore,
 } from "@/lib/stores";
 import {
   compressImageFile,
@@ -36,6 +37,7 @@ import {
   Store,
   Upload,
   Trash2,
+  Mail,
 } from "lucide-react";
 
 interface CategoryOption {
@@ -55,6 +57,7 @@ interface ProductData {
   image_url_2?: string | null;
   affiliate_url: string;
   store_name?: string | null;
+  contact_email?: string | null;
   badge_text: string | null;
   is_featured: boolean;
   is_active: boolean;
@@ -98,7 +101,12 @@ export function ProductForm({ categories, product }: ProductFormProps) {
   const [storeNameValue, setStoreNameValue] = useState(
     product?.store_name || ""
   );
+  const [contactEmailValue, setContactEmailValue] = useState(
+    product?.contact_email || ""
+  );
   const previewStoreInfo = getStoreInfo(storeNameValue, affiliateUrlValue);
+  const showContactEmail =
+    isIndependentStore(storeNameValue) || Boolean(contactEmailValue.trim());
   const [categoryValue, setCategoryValue] = useState(product?.category_id || "");
   const [badgeValue, setBadgeValue] = useState(product?.badge_text || "");
   const [importUrl, setImportUrl] = useState("");
@@ -529,15 +537,20 @@ export function ProductForm({ categories, product }: ProductFormProps) {
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-              URL de afiliado (enlace de la tienda) *
+              URL de afiliado (enlace de la tienda)
+              {showContactEmail && contactEmailValue.trim() ? " (opcional si usas correo)" : " *"}
             </label>
             <input
               name="affiliate_url"
               type="url"
-              required
+              required={!contactEmailValue.trim()}
               value={affiliateUrlValue}
               onChange={(e) => setAffiliateUrlValue(e.target.value)}
-              placeholder="https://mercadolibre.com/sec/... o https://amzn.to/..."
+              placeholder={
+                showContactEmail
+                  ? "Opcional si el pedido se hace por correo (https://...)"
+                  : "https://mercadolibre.com/sec/... o https://amzn.to/..."
+              }
               className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
             />
           </div>
@@ -601,6 +614,28 @@ export function ProductForm({ categories, product }: ProductFormProps) {
               </div>
             </div>
           </div>
+
+          {showContactEmail ? (
+            <div className="rounded-xl border border-teal-200 bg-teal-50/70 p-4 space-y-2">
+              <label className="flex items-center gap-2 text-sm font-semibold text-teal-900">
+                <Mail className="w-4 h-4 text-teal-600 shrink-0" />
+                Correo del proveedor / vendedor (opcional, referencia interna)
+              </label>
+              <p className="text-xs text-teal-800/80">
+                Los clientes enviarán su solicitud de pedido desde la tienda y tú la verás en el panel de administración para cotizar envío y dar seguimiento. Este correo te sirve como referencia interna del vendedor.
+              </p>
+              <input
+                name="contact_email"
+                type="email"
+                value={contactEmailValue}
+                onChange={(e) => setContactEmailValue(e.target.value)}
+                placeholder="pedidos@vendedor.com"
+                className="w-full px-3.5 py-2.5 text-sm border border-teal-300 rounded-xl bg-white focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
+              />
+            </div>
+          ) : (
+            <input type="hidden" name="contact_email" value="" />
+          )}
         </div>
 
         {/* Imágenes del producto (hasta 2: URL o foto comprimida en BD) */}

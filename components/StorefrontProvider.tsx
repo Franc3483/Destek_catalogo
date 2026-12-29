@@ -17,9 +17,13 @@ import {
   AlertTriangle,
   CheckCircle2,
   Loader2,
+  Mail,
+  ClipboardList,
 } from "lucide-react";
 import { submitProductReport } from "@/lib/actions/reports";
+import { submitOrderRequest } from "@/lib/actions/orders";
 import type { ReportReason } from "@/lib/reports";
+import { isOrderRequestProduct } from "@/lib/orders";
 
 export interface StoreProduct {
   id: string;
@@ -31,6 +35,8 @@ export interface StoreProduct {
   image_url: string | null;
   image_url_2?: string | null;
   affiliate_url: string;
+  store_name?: string | null;
+  contact_email?: string | null;
   badge_text: string | null;
   is_featured?: boolean;
   categories: { name: string | null } | null;
@@ -44,6 +50,7 @@ interface StorefrontContextValue {
   openFavorites: () => void;
   openQuickView: (product: StoreProduct) => void;
   openReportModal: (product: StoreProduct) => void;
+  openOrderModal: (product: StoreProduct) => void;
   isReported: (id: string) => boolean;
 }
 
@@ -82,6 +89,16 @@ export function StorefrontProvider({
   const [reportError, setReportError] = useState<string | null>(null);
   const [reportSuccess, setReportSuccess] = useState(false);
   const [reportedIds, setReportedIds] = useState<string[]>([]);
+  const [orderProduct, setOrderProduct] = useState<StoreProduct | null>(null);
+  const [orderName, setOrderName] = useState("");
+  const [orderEmail, setOrderEmail] = useState("");
+  const [orderPhone, setOrderPhone] = useState("");
+  const [orderQty, setOrderQty] = useState(1);
+  const [orderZone, setOrderZone] = useState("");
+  const [orderNotes, setOrderNotes] = useState("");
+  const [orderSubmitting, setOrderSubmitting] = useState(false);
+  const [orderError, setOrderError] = useState<string | null>(null);
+  const [orderSuccessId, setOrderSuccessId] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -114,6 +131,7 @@ export function StorefrontProvider({
         setQuickViewProduct(null);
         setIsDrawerOpen(false);
         setReportProduct(null);
+        setOrderProduct(null);
       }
     }
     window.addEventListener("keydown", onKeyDown);
@@ -143,6 +161,43 @@ export function StorefrontProvider({
     setReportNote("");
     setReportError(null);
     setReportSuccess(false);
+  }
+
+  function openOrderModal(product: StoreProduct) {
+    setOrderProduct(product);
+    setOrderName("");
+    setOrderEmail("");
+    setOrderPhone("");
+    setOrderQty(1);
+    setOrderZone("");
+    setOrderNotes("");
+    setOrderError(null);
+    setOrderSuccessId(null);
+  }
+
+  async function handleOrderSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!orderProduct) return;
+    setOrderError(null);
+    setOrderSubmitting(true);
+
+    const res = await submitOrderRequest({
+      productId: orderProduct.id,
+      customerName: orderName,
+      customerEmail: orderEmail,
+      customerPhone: orderPhone,
+      quantity: orderQty,
+      shippingZone: orderZone,
+      notes: orderNotes,
+    });
+
+    setOrderSubmitting(false);
+    if (!res.success) {
+      setOrderError(res.error || "No se pudo enviar tu solicitud.");
+      return;
+    }
+
+    setOrderSuccessId(res.orderId || "ok");
   }
 
   function isReported(id: string) {
@@ -183,6 +238,13 @@ export function StorefrontProvider({
     : [];
   const activeQuickViewImage =
     quickViewImages[quickViewImgIdx] || quickViewImages[0] || null;
+  const quickViewHasUrl = Boolean(
+    quickViewProduct?.affiliate_url && quickViewProduct.affiliate_url.trim()
+  );
+  const quickViewUsesOrderForm = quickViewProduct
+    ? isOrderRequestProduct(quickViewProduct)
+    : false;
+  const quickViewOrderOnly = Boolean(quickViewUsesOrderForm && !quickViewHasUrl);
 
   return (
     <StorefrontContext.Provider
@@ -198,6 +260,7 @@ export function StorefrontProvider({
           setQuickViewProduct(product);
         },
         openReportModal,
+        openOrderModal,
         isReported,
       }}
     >
@@ -323,42 +386,71 @@ export function StorefrontProvider({
                   "Producto seleccionado disponible para compra inmediata en tienda oficial."}
               </div>
 
-              {/* Garantías de compra en tienda oficial */}
-              <div className="bg-slate-50 rounded-2xl p-3.5 space-y-2 mb-6 border border-slate-100 text-xs text-slate-600">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>
-                    <strong>Compra Protegida:</strong> finalizas tu pago directo
-                    en la tienda oficial.
-                  </span>
+              {/* Garantías / contacto directo */}
+              {quickViewOrderOnly ? (
+                <div className="bg-teal-50/80 rounded-2xl p-3.5 space-y-1.5 mb-6 border border-teal-200 text-xs text-teal-900">
+                  <div className="flex items-center gap-2 font-semibold">
+                    <ClipboardList className="w-4 h-4 text-teal-600 shrink-0" />
+                    <span>Pedido bajo cotización (sin pago en la página)</span>
+                  </div>
+                  <p className="text-teal-800/90">
+                    Envía tu solicitud con tu correo o teléfono. Revisaremos
+                    disponibilidad y te contactaremos con el presupuesto total y
+                    costo de envío antes de cualquier pago.
+                  </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Truck className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span>
-                    Revisa opciones de envío gratis o Full en la publicación.
-                  </span>
+              ) : (
+                <div className="bg-slate-50 rounded-2xl p-3.5 space-y-2 mb-6 border border-slate-100 text-xs text-slate-600">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>
+                      <strong>Compra Protegida:</strong> finalizas tu pago directo
+                      en la tienda oficial.
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Truck className="w-4 h-4 text-blue-600 shrink-0" />
+                    <span>
+                      Revisa opciones de envío gratis o Full en la publicación.
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <CreditCard className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>
+                      Múltiples métodos de pago y meses sin intereses según
+                      publicación.
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span>
-                    Múltiples métodos de pago y meses sin intereses según
-                    publicación.
-                  </span>
-                </div>
-              </div>
+              )}
 
               {/* Acciones */}
               <div className="mt-auto flex items-center gap-3">
-                <Link
-                  href={`/go/${quickViewProduct.slug}`}
-                  target="_blank"
-                  rel="noopener noreferrer sponsored"
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-bold rounded-xl shadow-md hover:shadow-lg transition-all"
-                >
-                  <ShoppingBag className="w-4 h-4" />
-                  <span>Comprar en tienda oficial</span>
-                  <ExternalLink className="w-4 h-4" />
-                </Link>
+                {quickViewHasUrl ? (
+                  <Link
+                    href={`/go/${quickViewProduct.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer sponsored"
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-bold rounded-xl shadow-md hover:shadow-lg transition-all"
+                  >
+                    <ShoppingBag className="w-4 h-4" />
+                    <span>Comprar en tienda oficial</span>
+                    <ExternalLink className="w-4 h-4" />
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = quickViewProduct;
+                      setQuickViewProduct(null);
+                      openOrderModal(target);
+                    }}
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white text-sm font-bold rounded-xl shadow-md hover:shadow-lg transition-all"
+                  >
+                    <ClipboardList className="w-4 h-4" />
+                    <span>Solicitar pedido / cotización</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -381,6 +473,21 @@ export function StorefrontProvider({
                   />
                 </button>
               </div>
+
+              {quickViewHasUrl && quickViewUsesOrderForm && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = quickViewProduct;
+                    setQuickViewProduct(null);
+                    openOrderModal(target);
+                  }}
+                  className="mt-2.5 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-teal-200 bg-teal-50/70 hover:bg-teal-100 text-xs font-semibold text-teal-800 transition-colors"
+                >
+                  <ClipboardList className="w-3.5 h-3.5 shrink-0" />
+                  <span>Solicitar cotización / seguimiento de pedido</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -483,15 +590,29 @@ export function StorefrontProvider({
                           {price || "Ver precio en tienda"}
                         </p>
                         <div className="mt-auto pt-2 flex items-center justify-between gap-2">
-                          <Link
-                            href={`/go/${item.slug}`}
-                            target="_blank"
-                            rel="noopener noreferrer sponsored"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition-colors"
-                          >
-                            <span>Comprar en tienda</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </Link>
+                          {item.affiliate_url && item.affiliate_url.trim() ? (
+                            <Link
+                              href={`/go/${item.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer sponsored"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition-colors"
+                            >
+                              <span>Comprar en tienda</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </Link>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsDrawerOpen(false);
+                                openOrderModal(item);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-lg transition-colors"
+                            >
+                              <ClipboardList className="w-3 h-3" />
+                              <span>Solicitar pedido</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => removeFavorite(item.id)}
@@ -520,6 +641,203 @@ export function StorefrontProvider({
           </div>
         </div>
       )}
+      {/* Modal de solicitud de pedido / cotización (vendedor independiente) */}
+      {orderProduct && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
+          onClick={() => setOrderProduct(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="order-modal-title"
+        >
+          <div
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setOrderProduct(null)}
+              aria-label="Cerrar solicitud de pedido"
+              className="absolute top-4 right-4 p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center gap-3 mb-4 pr-8">
+              <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+                <ClipboardList className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h2
+                  id="order-modal-title"
+                  className="font-bold text-slate-900 text-base"
+                >
+                  Solicitar pedido / cotización
+                </h2>
+                <p className="text-xs text-slate-500 line-clamp-1">
+                  {orderProduct.title}
+                </p>
+              </div>
+            </div>
+
+            {orderSuccessId ? (
+              <div className="py-6 text-center space-y-3">
+                <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <p className="font-bold text-slate-900 text-base">
+                  ¡Solicitud enviada!
+                </p>
+                {orderSuccessId !== "ok" && (
+                  <p className="text-xs font-mono text-slate-500">
+                    Folio: #{orderSuccessId.slice(0, 8)}
+                  </p>
+                )}
+                <p className="text-xs sm:text-sm text-slate-600 max-w-sm mx-auto leading-relaxed">
+                  No se realizó ningún cargo en la página. Revisaremos tu
+                  solicitud y te contactaremos por correo o teléfono con la
+                  disponibilidad, costo de envío y presupuesto final.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setOrderProduct(null)}
+                  className="mt-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition-colors"
+                >
+                  Entendido
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleOrderSubmit} className="space-y-4">
+                <div className="rounded-xl bg-teal-50/70 border border-teal-200 px-3.5 py-2.5 text-xs text-teal-900 flex items-start gap-2">
+                  <Mail className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
+                  <span>
+                    <strong>Sin pago en línea.</strong> Al enviar tu solicitud
+                    te contactaremos para enviarte el presupuesto con costo de
+                    envío y dar seguimiento a tu pedido.
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Nombre completo *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={orderName}
+                    onChange={(e) => setOrderName(e.target.value)}
+                    placeholder="Tu nombre"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Correo electrónico
+                    </label>
+                    <input
+                      type="email"
+                      value={orderEmail}
+                      onChange={(e) => setOrderEmail(e.target.value)}
+                      placeholder="tu@correo.com"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Teléfono / WhatsApp
+                    </label>
+                    <input
+                      type="tel"
+                      value={orderPhone}
+                      onChange={(e) => setOrderPhone(e.target.value)}
+                      placeholder="Ej. 55 1234 5678"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+                    />
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-400 -mt-2">
+                  Deja al menos un correo electrónico o un teléfono para poder
+                  contactarte.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Cantidad
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={99}
+                      value={orderQty}
+                      onChange={(e) =>
+                        setOrderQty(Math.max(1, parseInt(e.target.value, 10) || 1))
+                      }
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Ciudad / C.P. para envío (opcional)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={150}
+                      value={orderZone}
+                      onChange={(e) => setOrderZone(e.target.value)}
+                      placeholder="Ej. Guadalajara, CP 44100"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Comentarios o dudas (opcional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    maxLength={500}
+                    value={orderNotes}
+                    onChange={(e) => setOrderNotes(e.target.value)}
+                    placeholder="Color, medida, urgencia o cualquier detalle..."
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+                  />
+                </div>
+
+                {orderError && (
+                  <p className="text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                    {orderError}
+                  </p>
+                )}
+
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setOrderProduct(null)}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={orderSubmitting}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white text-xs font-bold transition-colors"
+                  >
+                    {orderSubmitting && (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    )}
+                    Enviar solicitud de pedido
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Modal para reportar enlace, precio o disponibilidad */}
       {reportProduct && (
         <div

@@ -23,8 +23,9 @@ function parseProductFormData(formData: FormData): ProductInput {
     currency: (formData.get("currency") as string) || "MXN",
     image_url: ((formData.get("image_url") as string) || "").trim() || null,
     image_url_2: ((formData.get("image_url_2") as string) || "").trim() || null,
-    affiliate_url: (formData.get("affiliate_url") as string) || "",
+    affiliate_url: ((formData.get("affiliate_url") as string) || "").trim(),
     store_name: ((formData.get("store_name") as string) || "").trim() || null,
+    contact_email: ((formData.get("contact_email") as string) || "").trim() || null,
     badge_text: (formData.get("badge_text") as string) || null,
     is_featured: formData.get("is_featured") === "on",
     is_active: formData.get("is_active") === "on",
@@ -79,9 +80,11 @@ export async function createProduct(
   const payload = {
     ...values,
     slug,
+    affiliate_url: values.affiliate_url || "",
     price_ref: values.price_ref ? parseFloat(values.price_ref) : null,
     category_id: values.category_id || null,
     store_name: values.store_name || null,
+    contact_email: values.contact_email || null,
     image_url: values.image_url || null,
     image_url_2: values.image_url_2 || null,
   };
@@ -91,7 +94,7 @@ export async function createProduct(
     supabase.from("products").insert(currentPayload).select().single()
   );
 
-  for (const col of ["store_name", "image_url_2"] as const) {
+  for (const col of ["store_name", "image_url_2", "contact_email"] as const) {
     if (error && new RegExp(`${col}|schema cache`, "i").test(error.message) && error.message.includes(col)) {
       if (!currentPayload[col]) {
         const nextPayload = { ...currentPayload };
@@ -101,7 +104,12 @@ export async function createProduct(
           supabase.from("products").insert(currentPayload).select().single()
         ));
       } else {
-        const sqlFile = col === "store_name" ? "sql/add-store-name.sql" : "sql/add-second-image.sql";
+        const sqlFile =
+          col === "store_name"
+            ? "sql/add-store-name.sql"
+            : col === "image_url_2"
+            ? "sql/add-second-image.sql"
+            : "sql/add-contact-email.sql";
         return {
           success: false,
           error: `Falta la columna ${col} en Supabase. Ejecuta ${sqlFile} en el SQL Editor para guardar este dato.`,
@@ -146,9 +154,11 @@ export async function updateProduct(
   const payload = {
     ...values,
     slug,
+    affiliate_url: values.affiliate_url || "",
     price_ref: values.price_ref ? parseFloat(values.price_ref) : null,
     category_id: values.category_id || null,
     store_name: values.store_name || null,
+    contact_email: values.contact_email || null,
     image_url: values.image_url || null,
     image_url_2: values.image_url_2 || null,
   };
@@ -163,7 +173,7 @@ export async function updateProduct(
       .single()
   );
 
-  for (const col of ["store_name", "image_url_2"] as const) {
+  for (const col of ["store_name", "image_url_2", "contact_email"] as const) {
     if (error && new RegExp(`${col}|schema cache`, "i").test(error.message) && error.message.includes(col)) {
       if (!currentPayload[col]) {
         const nextPayload = { ...currentPayload };
@@ -178,7 +188,12 @@ export async function updateProduct(
             .single()
         ));
       } else {
-        const sqlFile = col === "store_name" ? "sql/add-store-name.sql" : "sql/add-second-image.sql";
+        const sqlFile =
+          col === "store_name"
+            ? "sql/add-store-name.sql"
+            : col === "image_url_2"
+            ? "sql/add-second-image.sql"
+            : "sql/add-contact-email.sql";
         return {
           success: false,
           error: `Falta la columna ${col} en Supabase. Ejecuta ${sqlFile} en el SQL Editor para guardar este dato.`,

@@ -2,15 +2,17 @@ import { withReadFallback } from "@/lib/supabase/server";
 import ProductTable from "@/components/ProductTable";
 import CategoryManager from "@/components/CategoryManager";
 import ReportsPanel, { type AdminReportItem } from "@/components/ReportsPanel";
+import OrdersPanel from "@/components/OrdersPanel";
 import { parseReportReferer, REPORT_PREFIX } from "@/lib/reports";
 import { getStoreInfo } from "@/lib/stores";
+import type { AdminOrderRequest } from "@/lib/orders";
 import Link from "next/link";
-import { Package, CheckCircle2, Sparkles, MousePointerClick, Plus, Store } from "lucide-react";
+import { Package, CheckCircle2, MousePointerClick, Plus, Store, ClipboardList } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const [productsResult, categoriesResult, reportsResult] = await Promise.all([
+  const [productsResult, categoriesResult, reportsResult, ordersResult] = await Promise.all([
     withReadFallback<any[]>((supabase) =>
       supabase
         .from("products")
@@ -32,10 +34,25 @@ export default async function AdminPage() {
         .order("clicked_at", { ascending: false })
         .limit(50)
     ),
+    withReadFallback<AdminOrderRequest[]>((supabase) =>
+      supabase
+        .from("order_requests")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100)
+    ),
   ]);
 
   const products = productsResult.data || [];
   const categories = categoriesResult.data || [];
+  const ordersTableMissing = Boolean(
+    ordersResult.error &&
+      /order_requests|relation .* does not exist|schema cache/i.test(
+        ordersResult.error.message
+      )
+  );
+  const orders = ordersTableMissing ? [] : ordersResult.data || [];
+  const pendingOrdersCount = orders.filter((o) => o.status === "pending").length;
   const productMap = new Map(products.map((p) => [p.id, p]));
   const reports: AdminReportItem[] = (reportsResult.data || [])
     .map((row) => {
@@ -56,7 +73,6 @@ export default async function AdminPage() {
 
   const totalCount = products.length;
   const activeCount = products.filter((p) => p.is_active).length;
-  const featuredCount = products.filter((p) => p.is_featured).length;
   const totalClicks = products.reduce(
     (sum, p) => sum + Number(p.clicks_count || 0),
     0
@@ -99,10 +115,10 @@ export default async function AdminPage() {
       color: "text-emerald-600 bg-emerald-50",
     },
     {
-      label: "Destacados",
-      value: featuredCount,
-      icon: Sparkles,
-      color: "text-amber-600 bg-amber-50",
+      label: "Pedidos pendientes",
+      value: pendingOrdersCount,
+      icon: ClipboardList,
+      color: "text-teal-600 bg-teal-50",
     },
     {
       label: "Clics totales",
@@ -199,6 +215,9 @@ export default async function AdminPage() {
           </div>
         </div>
       )}
+
+      {/* Solicitudes de pedido / cotización */}
+      <OrdersPanel orders={orders} tableMissing={ordersTableMissing} />
 
       {/* Tabla de productos */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
