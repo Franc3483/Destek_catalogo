@@ -30,6 +30,7 @@ grant insert, update, delete on public.products to authenticated, service_role;
 
 -- Eventos de clic (solo el administrador los inserta)
 grant insert on public.click_events to authenticated, service_role;
+grant usage, select, update on all sequences in schema public to authenticated, service_role;
 
 -- service_role con privilegios completos sobre las tablas existentes y futuras
 grant all on all tables in schema public to service_role;

@@ -35,6 +35,7 @@ interface ProductBase {
   price_ref: number | null;
   currency: string;
   image_url: string | null;
+  image_url_2?: string | null;
   affiliate_url: string;
   badge_text: string | null;
   is_featured: boolean;
@@ -152,13 +153,13 @@ export default async function HomePage({
                   <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.12]">
                     Tu tienda{" "}
                     <span className="text-amber-400">DESTEK Soluciones</span>{" "}
-                    con compra directa en Mercado Libre
+                    con compra directa en tienda oficial
                   </h1>
 
                   <p className="text-slate-300 text-base sm:text-lg leading-relaxed max-w-2xl">
                     Explora productos seleccionados por categoría, guarda tus
                     favoritos y al momento de comprar te llevamos directo a la
-                    publicación oficial en Mercado Libre.
+                    publicación en tienda oficial.
                   </p>
 
                   <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -172,7 +173,7 @@ export default async function HomePage({
                     </a>
                     <div className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white/10 border border-white/15 text-xs sm:text-sm font-medium text-slate-200">
                       <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                      Pago y envío gestionados por Mercado Libre
+                      Pago y envío gestionados por la tienda oficial
                     </div>
                   </div>
                 </div>
@@ -209,11 +210,11 @@ export default async function HomePage({
                             {spotlightProduct.title}
                           </h2>
                           <p className="text-2xl font-extrabold text-slate-900 tracking-tight mb-1">
-                            {spotlightPrice || "Ver precio en ML"}
+                            {spotlightPrice || "Ver precio en tienda"}
                           </p>
                           <p className="text-[11px] font-semibold text-emerald-700 flex items-center gap-1">
                             <ShieldCheck className="w-3.5 h-3.5" />
-                            Compra protegida en Mercado Libre
+                            Compra protegida en tienda oficial
                           </p>
                         </div>
                       </div>
@@ -225,7 +226,7 @@ export default async function HomePage({
                         className="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-sm transition-colors"
                       >
                         <ShoppingBag className="w-4 h-4" />
-                        <span>Comprar ahora en Mercado Libre</span>
+                        <span>Comprar ahora en tienda oficial</span>
                         <ExternalLink className="w-4 h-4" />
                       </Link>
                     </div>
@@ -247,10 +248,10 @@ export default async function HomePage({
                   </div>
                   <div>
                     <p className="text-sm font-bold text-slate-900">
-                      Compra directa en ML
+                      Compra directa
                     </p>
                     <p className="text-xs text-slate-500">
-                      Checkout oficial en Mercado Libre
+                      Checkout en tienda oficial
                     </p>
                   </div>
                 </div>
@@ -334,7 +335,7 @@ export default async function HomePage({
                       Lo más destacado
                     </h2>
                     <p className="text-xs text-slate-500">
-                      Selección recomendada lista para comprar en Mercado Libre
+                      Selección recomendada lista para comprar en tienda oficial
                     </p>
                   </div>
                 </div>
@@ -360,7 +361,7 @@ export default async function HomePage({
                 </h2>
                 <p className="text-xs text-slate-500">
                   Haz clic en cualquier producto para ver detalles o comprar en
-                  Mercado Libre
+                  tienda oficial
                 </p>
               </div>
               <span className="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-3.5 py-1.5 rounded-full shadow-sm">
@@ -417,14 +418,14 @@ export default async function HomePage({
                       DESTEK <span className="text-amber-400">Soluciones</span>
                     </span>
                     <span className="text-[11px] text-slate-400 font-medium">
-                      Tienda Online · Mercado Libre
+                      Tienda Online · Productos verificados
                     </span>
                   </div>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-md">
                   Tienda curada de productos recomendados por DESTEK Soluciones.
                   Selecciona lo que necesitas y completa tu compra de forma 100%
-                  segura directamente en Mercado Libre.
+                  segura directamente en tienda oficial.
                 </p>
               </div>
 
@@ -473,7 +474,7 @@ export default async function HomePage({
                     <span>
                       2. Haz clic en{" "}
                       <strong className="text-slate-200">
-                        Comprar en Mercado Libre
+                        Comprar en tienda oficial
                       </strong>
                       .
                     </span>
@@ -481,7 +482,7 @@ export default async function HomePage({
                   <li className="flex items-start gap-2">
                     <BadgeCheck className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                     <span>
-                      3. Finaliza tu pago y envío directamente en Mercado Libre.
+                      3. Finaliza tu pago y envío directamente en la tienda oficial.
                     </span>
                   </li>
                 </ul>
@@ -493,9 +494,9 @@ export default async function HomePage({
                 <strong className="text-slate-400">
                   Aviso de transparencia:
                 </strong>{" "}
-                Este sitio participa en el programa de afiliados de Mercado
-                Libre. Los precios de referencia y la disponibilidad pueden
-                variar en tiempo real dentro de Mercado Libre.
+                Este sitio participa en programas de afiliados de distintas
+                tiendas oficiales. Los precios de referencia y la disponibilidad
+                pueden variar en tiempo real dentro de cada tienda.
               </p>
               <Link
                 href="/admin"

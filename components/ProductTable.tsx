@@ -1,16 +1,19 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toggleProduct, deleteProduct } from "@/lib/actions/products";
-import { ExternalLink, Pencil, Trash2, Star, Package, AlertCircle } from "lucide-react";
+import { getStoreInfo } from "@/lib/stores";
+import { ExternalLink, Pencil, Trash2, Star, Package, AlertCircle, Store } from "lucide-react";
 
 interface ProductRow {
   id: string;
   title: string;
   slug: string;
   image_url: string | null;
+  affiliate_url: string;
+  store_name?: string | null;
   price_ref: number | null;
   currency: string;
   is_active: boolean;
@@ -27,6 +30,29 @@ export default function ProductTable({ products }: ProductTableProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [actionError, setActionError] = useState<string | null>(null);
+  const [selectedStore, setSelectedStore] = useState<string>("__all__");
+
+  const productsWithStore = useMemo(
+    () =>
+      products.map((p) => ({
+        ...p,
+        storeInfo: getStoreInfo(p.store_name, p.affiliate_url),
+      })),
+    [products]
+  );
+
+  const availableStores = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of productsWithStore) {
+      counts.set(p.storeInfo.label, (counts.get(p.storeInfo.label) || 0) + 1);
+    }
+    return Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [productsWithStore]);
+
+  const filteredProducts =
+    selectedStore === "__all__"
+      ? productsWithStore
+      : productsWithStore.filter((p) => p.storeInfo.label === selectedStore);
 
   const formatPrice = (p: ProductRow) => {
     if (p.price_ref === null) return "—";
@@ -81,10 +107,44 @@ export default function ProductTable({ products }: ProductTableProps) {
           <span>{actionError}</span>
         </div>
       )}
+      {availableStores.length > 1 && (
+        <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 mr-1">
+            <Store className="w-3.5 h-3.5" />
+            Filtrar por tienda:
+          </span>
+          <button
+            type="button"
+            onClick={() => setSelectedStore("__all__")}
+            className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors ${
+              selectedStore === "__all__"
+                ? "bg-slate-900 text-white border-slate-900"
+                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+            }`}
+          >
+            Todas ({products.length})
+          </button>
+          {availableStores.map(([storeLabel, count]) => (
+            <button
+              key={storeLabel}
+              type="button"
+              onClick={() => setSelectedStore(storeLabel)}
+              className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                selectedStore === storeLabel
+                  ? "bg-slate-900 text-white border-slate-900"
+                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+              }`}
+            >
+              {storeLabel} ({count})
+            </button>
+          ))}
+        </div>
+      )}
       <table className="w-full text-sm text-left border-collapse">
         <thead>
           <tr className="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
             <th className="py-3.5 px-4 font-semibold">Producto</th>
+            <th className="py-3.5 px-4 font-semibold">Tienda</th>
             <th className="py-3.5 px-4 font-semibold">Categoría</th>
             <th className="py-3.5 px-4 font-semibold">Precio</th>
             <th className="py-3.5 px-4 font-semibold">Estado</th>
@@ -94,7 +154,7 @@ export default function ProductTable({ products }: ProductTableProps) {
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
-          {products.map((p) => (
+          {filteredProducts.map((p) => (
             <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
               <td className="py-3.5 px-4">
                 <div className="flex items-center gap-3">
@@ -115,6 +175,26 @@ export default function ProductTable({ products }: ProductTableProps) {
                     </p>
                     <p className="text-xs text-slate-400 truncate">/go/{p.slug}</p>
                   </div>
+                </div>
+              </td>
+              <td className="py-3.5 px-4 whitespace-nowrap">
+                <div className="flex flex-col items-start gap-0.5">
+                  <span
+                    title={
+                      p.storeInfo.isAutoDetected
+                        ? "Detectada automáticamente desde el enlace"
+                        : "Tienda asignada manualmente"
+                    }
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full border ${p.storeInfo.badgeClass}`}
+                  >
+                    <Store className="w-3 h-3 shrink-0" />
+                    {p.storeInfo.label}
+                  </span>
+                  {p.storeInfo.hostname && (
+                    <span className="text-[11px] text-slate-400 truncate max-w-[160px] pl-1">
+                      {p.storeInfo.hostname}
+                    </span>
+                  )}
                 </div>
               </td>
               <td className="py-3.5 px-4">

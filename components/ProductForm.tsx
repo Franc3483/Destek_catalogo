@@ -16,12 +16,26 @@ import {
 } from "@/lib/actions/mercadolibre";
 import { matchCategorySlug } from "@/lib/category-match";
 import {
+  STORE_NAME_MAX_LENGTH,
+  STORE_PRESETS,
+  getStoreInfo,
+} from "@/lib/stores";
+import {
+  compressImageFile,
+  estimateDataUrlBytes,
+  formatBytes,
+  isImageDataUrl,
+} from "@/lib/image-compress";
+import {
   ArrowLeft,
   Image as ImageIcon,
   Save,
   AlertCircle,
   Sparkles,
   Loader2,
+  Store,
+  Upload,
+  Trash2,
 } from "lucide-react";
 
 interface CategoryOption {
@@ -38,7 +52,9 @@ interface ProductData {
   price_ref: number | null;
   currency: string;
   image_url: string | null;
+  image_url_2?: string | null;
   affiliate_url: string;
+  store_name?: string | null;
   badge_text: string | null;
   is_featured: boolean;
   is_active: boolean;
@@ -57,6 +73,17 @@ export function ProductForm({ categories, product }: ProductFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState(product?.image_url || "");
   const [imgError, setImgError] = useState(false);
+  const [previewUrl2, setPreviewUrl2] = useState(product?.image_url_2 || "");
+  const [imgError2, setImgError2] = useState(false);
+  const [compressingSlot, setCompressingSlot] = useState<1 | 2 | null>(null);
+  const [uploadStats, setUploadStats] = useState<{
+    1?: string;
+    2?: string;
+  }>({});
+  const [uploadError, setUploadError] = useState<{
+    1?: string;
+    2?: string;
+  }>({});
   const [titleValue, setTitleValue] = useState(product?.title || "");
   const [descriptionValue, setDescriptionValue] = useState(
     product?.short_description || ""
@@ -68,6 +95,10 @@ export function ProductForm({ categories, product }: ProductFormProps) {
   const [affiliateUrlValue, setAffiliateUrlValue] = useState(
     product?.affiliate_url || ""
   );
+  const [storeNameValue, setStoreNameValue] = useState(
+    product?.store_name || ""
+  );
+  const previewStoreInfo = getStoreInfo(storeNameValue, affiliateUrlValue);
   const [categoryValue, setCategoryValue] = useState(product?.category_id || "");
   const [badgeValue, setBadgeValue] = useState(product?.badge_text || "");
   const [importUrl, setImportUrl] = useState("");
@@ -92,6 +123,9 @@ export function ProductForm({ categories, product }: ProductFormProps) {
     }
     if (data.permalink && !affiliateUrlValue.trim()) {
       setAffiliateUrlValue(data.permalink);
+    }
+    if (!storeNameValue.trim()) {
+      setStoreNameValue("Mercado Libre");
     }
     if (data.badge && !badgeValue.trim()) {
       setBadgeValue(data.badge);
@@ -153,6 +187,51 @@ export function ProductForm({ categories, product }: ProductFormProps) {
     if (result.success && result.data) {
       applyImportedData(result.data);
       setSearchState(null);
+    }
+  }
+
+  async function handleFileUpload(
+    slot: 1 | 2,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setCompressingSlot(slot);
+    setUploadError((prev) => ({ ...prev, [slot]: undefined }));
+
+    try {
+      const result = await compressImageFile(file);
+      const savedPct =
+        result.originalSize > 0
+          ? Math.max(
+              0,
+              Math.round((1 - result.compressedSize / result.originalSize) * 100)
+            )
+          : 0;
+      const summary = `${formatBytes(result.originalSize)} → ${formatBytes(
+        result.compressedSize
+      )} (${savedPct > 0 ? `-${savedPct}%, ` : ""}${result.width}×${result.height}px)`;
+
+      if (slot === 1) {
+        setImgError(false);
+        setPreviewUrl(result.dataUrl);
+      } else {
+        setImgError2(false);
+        setPreviewUrl2(result.dataUrl);
+      }
+      setUploadStats((prev) => ({ ...prev, [slot]: summary }));
+    } catch (err) {
+      setUploadError((prev) => ({
+        ...prev,
+        [slot]:
+          err instanceof Error
+            ? err.message
+            : "No se pudo comprimir la imagen.",
+      }));
+    } finally {
+      setCompressingSlot(null);
     }
   }
 
@@ -447,66 +526,233 @@ export function ProductForm({ categories, product }: ProductFormProps) {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                URL de afiliado (Mercado Libre) *
-              </label>
-              <input
-                name="affiliate_url"
-                type="url"
-                required
-                value={affiliateUrlValue}
-                onChange={(e) => setAffiliateUrlValue(e.target.value)}
-                placeholder="https://mercadolibre.com/sec/..."
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-              />
-            </div>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+              URL de afiliado (enlace de la tienda) *
+            </label>
+            <input
+              name="affiliate_url"
+              type="url"
+              required
+              value={affiliateUrlValue}
+              onChange={(e) => setAffiliateUrlValue(e.target.value)}
+              placeholder="https://mercadolibre.com/sec/... o https://amzn.to/..."
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+            />
+          </div>
 
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                URL de imagen
-              </label>
-              <input
-                name="image_url"
-                type="url"
-                value={previewUrl}
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+              Tienda / Plataforma de destino
+            </label>
+            <div className="space-y-2">
+              <select
+                aria-label="Seleccionar tienda"
+                value={
+                  STORE_PRESETS.includes(
+                    storeNameValue as (typeof STORE_PRESETS)[number]
+                  )
+                    ? storeNameValue
+                    : storeNameValue.trim()
+                    ? "__custom__"
+                    : ""
+                }
                 onChange={(e) => {
-                  setImgError(false);
-                  setPreviewUrl(e.target.value);
+                  const val = e.target.value;
+                  if (val === "__custom__") return;
+                  setStoreNameValue(val);
                 }}
-                placeholder="https://http2.mlstatic.com/..."
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white"
+              >
+                <option value="">Detectar automáticamente según el enlace</option>
+                {STORE_PRESETS.map((preset) => (
+                  <option key={preset} value={preset}>
+                    {preset}
+                  </option>
+                ))}
+                {storeNameValue.trim() &&
+                  !STORE_PRESETS.includes(
+                    storeNameValue as (typeof STORE_PRESETS)[number]
+                  ) && <option value="__custom__">Personalizada</option>}
+              </select>
+              <input
+                name="store_name"
+                type="text"
+                maxLength={STORE_NAME_MAX_LENGTH}
+                value={storeNameValue}
+                onChange={(e) => setStoreNameValue(e.target.value)}
+                placeholder="Ej. Amazon, Mercado Libre, o Vendedor independiente - Tienda López"
+                className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
               />
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span>Identificación actual:</span>
+                <span
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 font-semibold rounded-full border ${previewStoreInfo.badgeClass}`}
+                >
+                  <Store className="w-3 h-3 shrink-0" />
+                  {previewStoreInfo.label}
+                </span>
+                {previewStoreInfo.isAutoDetected && affiliateUrlValue.trim() && (
+                  <span className="text-[11px] text-slate-400">
+                    (automática)
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Imágenes del producto (hasta 2: URL o foto comprimida en BD) */}
+        <div className="space-y-3 pt-2 border-t border-slate-100">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-700">
+                Imágenes del producto (hasta 2)
+              </h3>
+              <p className="text-xs text-slate-500">
+                Pega un enlace externo o sube una foto desde tu equipo (se comprime automáticamente para guardarse ligera en la base de datos).
+              </p>
             </div>
           </div>
 
-          {/* Vista previa de imagen */}
-          <div className="border border-slate-200 rounded-xl bg-slate-50 p-3 flex flex-col items-center justify-center h-40">
-            {previewUrl.trim() && !imgError ? (
-              <img
-                key={previewUrl.trim()}
-                src={previewUrl.trim()}
-                alt="Vista previa"
-                referrerPolicy="no-referrer"
-                className="max-h-full max-w-full object-contain rounded"
-                onError={() => setImgError(true)}
-              />
-            ) : imgError ? (
-              <div className="flex flex-col items-center text-amber-600 gap-1.5 text-center px-2">
-                <ImageIcon className="w-7 h-7 stroke-[1.5]" />
-                <span className="text-xs font-medium">
-                  No se pudo cargar la vista previa. Verifica que sea un enlace
-                  directo a la imagen (.jpg, .png, .webp).
-                </span>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center text-slate-400 gap-1.5">
-                <ImageIcon className="w-8 h-8 stroke-[1.5]" />
-                <span className="text-xs">Vista previa de imagen</span>
-              </div>
-            )}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {([1, 2] as const).map((slot) => {
+              const value = slot === 1 ? previewUrl : previewUrl2;
+              const setValue = slot === 1 ? setPreviewUrl : setPreviewUrl2;
+              const errorFlag = slot === 1 ? imgError : imgError2;
+              const setErrorFlag = slot === 1 ? setImgError : setImgError2;
+              const isDataUrl = isImageDataUrl(value);
+              const isBusy = compressingSlot === slot;
+              const fieldName = slot === 1 ? "image_url" : "image_url_2";
+
+              return (
+                <div
+                  key={slot}
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3 flex flex-col"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                      {slot === 1 ? "Imagen 1 · Principal" : "Imagen 2 · Opcional"}
+                    </span>
+                    {value.trim() && (
+                      <span
+                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
+                          isDataUrl
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            : "bg-blue-50 text-blue-700 border-blue-200"
+                        }`}
+                      >
+                        {isDataUrl
+                          ? `En BD · ${formatBytes(estimateDataUrlBytes(value))}`
+                          : "Enlace URL"}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Vista previa */}
+                  <div className="border border-slate-200 rounded-xl bg-white p-2.5 flex flex-col items-center justify-center h-36 overflow-hidden">
+                    {value.trim() && !errorFlag ? (
+                      <img
+                        key={value.slice(0, 64) + value.length}
+                        src={value.trim()}
+                        alt={`Vista previa imagen ${slot}`}
+                        referrerPolicy="no-referrer"
+                        className="max-h-full max-w-full object-contain rounded"
+                        onError={() => setErrorFlag(true)}
+                      />
+                    ) : errorFlag ? (
+                      <div className="flex flex-col items-center text-amber-600 gap-1 text-center px-2">
+                        <ImageIcon className="w-6 h-6 stroke-[1.5]" />
+                        <span className="text-[11px] font-medium">
+                          No se pudo cargar la vista previa.
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center text-slate-400 gap-1">
+                        <ImageIcon className="w-7 h-7 stroke-[1.5]" />
+                        <span className="text-xs">Sin imagen {slot}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Input real que se envía en FormData */}
+                  <input type="hidden" name={fieldName} value={value} />
+
+                  {/* Input visible solo cuando no es data URL */}
+                  {!isDataUrl ? (
+                    <input
+                      type="url"
+                      value={value}
+                      onChange={(e) => {
+                        setErrorFlag(false);
+                        setUploadStats((prev) => ({ ...prev, [slot]: undefined }));
+                        setUploadError((prev) => ({ ...prev, [slot]: undefined }));
+                        setValue(e.target.value);
+                      }}
+                      placeholder="https://... (o sube una foto abajo)"
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    />
+                  ) : (
+                    <div className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800">
+                      <span className="font-semibold">Foto comprimida lista para guardar en la BD.</span>
+                      {uploadStats[slot] && (
+                        <span className="block text-emerald-700 mt-0.5">
+                          {uploadStats[slot]}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {uploadError[slot] && (
+                    <p className="text-[11px] text-red-700 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5">
+                      {uploadError[slot]}
+                    </p>
+                  )}
+
+                  {/* Botones de acción */}
+                  <div className="flex items-center gap-2 mt-auto">
+                    <label
+                      className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer transition-colors ${
+                        isBusy ? "opacity-60 pointer-events-none" : ""
+                      }`}
+                    >
+                      {isBusy ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="w-3.5 h-3.5" />
+                      )}
+                      {isBusy
+                        ? "Comprimiendo..."
+                        : isDataUrl
+                        ? "Cambiar foto"
+                        : "Subir foto"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleFileUpload(slot, e)}
+                        className="sr-only"
+                      />
+                    </label>
+                    {value.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setValue("");
+                          setErrorFlag(false);
+                          setUploadStats((prev) => ({ ...prev, [slot]: undefined }));
+                          setUploadError((prev) => ({ ...prev, [slot]: undefined }));
+                        }}
+                        title="Quitar imagen"
+                        className="p-2 rounded-lg border border-slate-200 bg-white text-slate-400 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 

@@ -8,17 +8,17 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "DESTEK Soluciones | Tienda Online — Compra en Mercado Libre",
+  title: "DESTEK Soluciones | Tienda Online — Compra en Tienda Oficial",
   description:
-    "Tienda online de DESTEK Soluciones con productos recomendados y compra directa con envío y garantía oficial en Mercado Libre.",
+    "Tienda online de DESTEK Soluciones con productos recomendados y compra directa con envío y garantía en tienda oficial.",
   icons: {
     icon: "/logo-cuadrado.jpg",
     apple: "/logo-cuadrado.jpg",
   },
   openGraph: {
-    title: "DESTEK Soluciones | Tienda Online — Compra en Mercado Libre",
+    title: "DESTEK Soluciones | Tienda Online — Compra en Tienda Oficial",
     description:
-      "Descubre productos seleccionados por DESTEK Soluciones y compra de forma segura directamente en Mercado Libre.",
+      "Descubre productos seleccionados por DESTEK Soluciones y compra de forma segura directamente en tienda oficial.",
     type: "website",
   },
 };

@@ -1,8 +1,34 @@
 import { z } from "zod";
+import { STORE_NAME_MAX_LENGTH } from "@/lib/stores";
+import { isImageDataUrl, MAX_IMAGE_DATA_URL_LENGTH } from "@/lib/image-compress";
 
 /** Longitudes máximas admitidas (la base de datos usa `text`, sin tope). */
 export const PRODUCT_TITLE_MAX_LENGTH = 1000;
 export const PRODUCT_DESCRIPTION_MAX_LENGTH = 5000;
+
+const productImageField = z
+  .string()
+  .trim()
+  .refine(
+    (u) => {
+      if (isImageDataUrl(u)) {
+        return u.length <= MAX_IMAGE_DATA_URL_LENGTH;
+      }
+      try {
+        const parsed = new URL(u);
+        return parsed.protocol === "https:" || parsed.protocol === "http:";
+      } catch {
+        return false;
+      }
+    },
+    (u) => ({
+      message: isImageDataUrl(u)
+        ? "La imagen comprimida excede el tamaño permitido."
+        : "La imagen debe ser una URL válida (http:// o https://) o una foto subida.",
+    })
+  )
+  .optional()
+  .nullable();
 
 export const productSchema = z.object({
   title: z
@@ -38,15 +64,8 @@ export const productSchema = z.object({
       return !isNaN(n) && n >= 0;
     }, "Precio de referencia inválido"),
   currency: z.string().trim().min(1).max(10).default("MXN"),
-  image_url: z
-    .string()
-    .trim()
-    .url("URL de imagen inválida")
-    .refine((u) => u.startsWith("https://") || u.startsWith("http://"), {
-      message: "La URL de imagen debe comenzar con http:// o https://",
-    })
-    .optional()
-    .nullable(),
+  image_url: productImageField,
+  image_url_2: productImageField,
   affiliate_url: z
     .string()
     .trim()
@@ -54,6 +73,12 @@ export const productSchema = z.object({
     .refine((u) => u.startsWith("https://"), {
       message: "La URL de afiliado debe comenzar con https://",
     }),
+  store_name: z
+    .string()
+    .trim()
+    .max(STORE_NAME_MAX_LENGTH, `El nombre de la tienda no puede superar ${STORE_NAME_MAX_LENGTH} caracteres`)
+    .optional()
+    .nullable(),
   badge_text: z.string().trim().max(50, "El badge es muy largo").optional().nullable(),
   is_featured: z.boolean().default(false),
   is_active: z.boolean().default(true),

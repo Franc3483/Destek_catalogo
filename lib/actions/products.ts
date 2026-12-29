@@ -21,8 +21,10 @@ function parseProductFormData(formData: FormData): ProductInput {
     short_description: (formData.get("short_description") as string) || null,
     price_ref: (formData.get("price_ref") as string) || null,
     currency: (formData.get("currency") as string) || "MXN",
-    image_url: (formData.get("image_url") as string) || null,
+    image_url: ((formData.get("image_url") as string) || "").trim() || null,
+    image_url_2: ((formData.get("image_url_2") as string) || "").trim() || null,
     affiliate_url: (formData.get("affiliate_url") as string) || "",
+    store_name: ((formData.get("store_name") as string) || "").trim() || null,
     badge_text: (formData.get("badge_text") as string) || null,
     is_featured: formData.get("is_featured") === "on",
     is_active: formData.get("is_active") === "on",
@@ -74,19 +76,39 @@ export async function createProduct(
 
   const values = parsed.data;
   const slug = await ensureUniqueSlug(slugify(values.title));
+  const payload = {
+    ...values,
+    slug,
+    price_ref: values.price_ref ? parseFloat(values.price_ref) : null,
+    category_id: values.category_id || null,
+    store_name: values.store_name || null,
+    image_url: values.image_url || null,
+    image_url_2: values.image_url_2 || null,
+  };
 
-  const { data, error } = await withWriteFallback<typeof values>((supabase) =>
-    supabase
-      .from("products")
-      .insert({
-        ...values,
-        slug,
-        price_ref: values.price_ref ? parseFloat(values.price_ref) : null,
-        category_id: values.category_id || null,
-      })
-      .select()
-      .single()
+  let currentPayload: Record<string, unknown> = { ...payload };
+  let { data, error } = await withWriteFallback<typeof values>((supabase) =>
+    supabase.from("products").insert(currentPayload).select().single()
   );
+
+  for (const col of ["store_name", "image_url_2"] as const) {
+    if (error && new RegExp(`${col}|schema cache`, "i").test(error.message) && error.message.includes(col)) {
+      if (!currentPayload[col]) {
+        const nextPayload = { ...currentPayload };
+        delete nextPayload[col];
+        currentPayload = nextPayload;
+        ({ data, error } = await withWriteFallback<typeof values>((supabase) =>
+          supabase.from("products").insert(currentPayload).select().single()
+        ));
+      } else {
+        const sqlFile = col === "store_name" ? "sql/add-store-name.sql" : "sql/add-second-image.sql";
+        return {
+          success: false,
+          error: `Falta la columna ${col} en Supabase. Ejecuta ${sqlFile} en el SQL Editor para guardar este dato.`,
+        };
+      }
+    }
+  }
 
   if (error) {
     return { success: false, error: describeSupabaseError(error.message, "Error al crear producto") };
@@ -121,20 +143,49 @@ export async function updateProduct(
 
   const values = parsed.data;
   const slug = await ensureUniqueSlug(slugify(values.title), id);
+  const payload = {
+    ...values,
+    slug,
+    price_ref: values.price_ref ? parseFloat(values.price_ref) : null,
+    category_id: values.category_id || null,
+    store_name: values.store_name || null,
+    image_url: values.image_url || null,
+    image_url_2: values.image_url_2 || null,
+  };
 
-  const { data, error } = await withWriteFallback<typeof values>((supabase) =>
+  let currentPayload: Record<string, unknown> = { ...payload };
+  let { data, error } = await withWriteFallback<typeof values>((supabase) =>
     supabase
       .from("products")
-      .update({
-        ...values,
-        slug,
-        price_ref: values.price_ref ? parseFloat(values.price_ref) : null,
-        category_id: values.category_id || null,
-      })
+      .update(currentPayload)
       .eq("id", id)
       .select()
       .single()
   );
+
+  for (const col of ["store_name", "image_url_2"] as const) {
+    if (error && new RegExp(`${col}|schema cache`, "i").test(error.message) && error.message.includes(col)) {
+      if (!currentPayload[col]) {
+        const nextPayload = { ...currentPayload };
+        delete nextPayload[col];
+        currentPayload = nextPayload;
+        ({ data, error } = await withWriteFallback<typeof values>((supabase) =>
+          supabase
+            .from("products")
+            .update(currentPayload)
+            .eq("id", id)
+            .select()
+            .single()
+        ));
+      } else {
+        const sqlFile = col === "store_name" ? "sql/add-store-name.sql" : "sql/add-second-image.sql";
+        return {
+          success: false,
+          error: `Falta la columna ${col} en Supabase. Ejecuta ${sqlFile} en el SQL Editor para guardar este dato.`,
+        };
+      }
+    }
+  }
 
   if (error) {
     return { success: false, error: describeSupabaseError(error.message, "Error al actualizar producto") };

@@ -47,7 +47,7 @@ export function StoreHeader({ initialQuery = "" }: StoreHeaderProps) {
               <strong className="text-amber-300">Compra protegida:</strong>{" "}
               elige tus productos aquí y finaliza tu pago directo en{" "}
               <span className="underline decoration-amber-400/60 underline-offset-2">
-                Mercado Libre
+                tienda oficial
               </span>
             </span>
           </p>
@@ -75,7 +75,7 @@ export function StoreHeader({ initialQuery = "" }: StoreHeaderProps) {
                 DESTEK <span className="text-emerald-800">Soluciones</span>
               </span>
               <span className="hidden sm:block text-[10px] font-bold uppercase tracking-wider text-slate-800/80">
-                Tienda Online · Mercado Libre
+                Tienda Online · Tienda Oficial
               </span>
             </div>
           </Link>

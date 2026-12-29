@@ -37,7 +37,9 @@ export async function submitProductReport(
       note: parsed.data.note || null,
     });
 
+    const reportId = Date.now() * 1000 + Math.floor(Math.random() * 1000);
     const { error } = await admin.from("click_events").insert({
+      id: reportId,
       product_id: parsed.data.productId,
       referer: `${REPORT_PREFIX}${payload}`,
     });

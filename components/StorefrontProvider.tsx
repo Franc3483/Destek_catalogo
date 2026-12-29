@@ -29,6 +29,7 @@ export interface StoreProduct {
   price_ref: number | null;
   currency: string;
   image_url: string | null;
+  image_url_2?: string | null;
   affiliate_url: string;
   badge_text: string | null;
   is_featured?: boolean;
@@ -73,6 +74,7 @@ export function StorefrontProvider({
     null
   );
   const [quickViewImgError, setQuickViewImgError] = useState(false);
+  const [quickViewImgIdx, setQuickViewImgIdx] = useState(0);
   const [reportProduct, setReportProduct] = useState<StoreProduct | null>(null);
   const [reportReason, setReportReason] = useState<ReportReason>("link_error");
   const [reportNote, setReportNote] = useState("");
@@ -174,6 +176,13 @@ export function StorefrontProvider({
   const quickViewPrice = quickViewProduct
     ? formatPrice(quickViewProduct.price_ref, quickViewProduct.currency)
     : null;
+  const quickViewImages = quickViewProduct
+    ? [quickViewProduct.image_url, quickViewProduct.image_url_2].filter(
+        (u): u is string => Boolean(u && u.trim())
+      )
+    : [];
+  const activeQuickViewImage =
+    quickViewImages[quickViewImgIdx] || quickViewImages[0] || null;
 
   return (
     <StorefrontContext.Provider
@@ -185,6 +194,7 @@ export function StorefrontProvider({
         openFavorites: () => setIsDrawerOpen(true),
         openQuickView: (product) => {
           setQuickViewImgError(false);
+          setQuickViewImgIdx(0);
           setQuickViewProduct(product);
         },
         openReportModal,
@@ -216,26 +226,56 @@ export function StorefrontProvider({
             </button>
 
             {/* Imagen centrada y autoajustada */}
-            <div className="w-full md:w-1/2 h-[38%] md:h-full bg-slate-50 p-4 sm:p-6 flex items-center justify-center relative border-b md:border-b-0 md:border-r border-slate-100 shrink-0 overflow-hidden">
+            <div className="w-full md:w-1/2 h-[38%] md:h-full bg-slate-50 p-4 sm:p-6 flex flex-col items-center justify-center gap-3 relative border-b md:border-b-0 md:border-r border-slate-100 shrink-0 overflow-hidden">
               {quickViewProduct.badge_text && (
                 <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1 px-3 py-1 text-xs font-bold uppercase tracking-wide bg-amber-400 text-slate-950 rounded-full shadow-sm">
                   <Tag className="w-3 h-3" />
                   {quickViewProduct.badge_text}
                 </span>
               )}
-              {quickViewProduct.image_url && !quickViewImgError ? (
-                <SmartProductImage
-                  src={quickViewProduct.image_url}
-                  alt={quickViewProduct.title}
-                  onError={() => setQuickViewImgError(true)}
-                  className="max-h-full max-w-full w-auto h-auto object-contain m-auto block"
-                />
-              ) : (
-                <div className="flex flex-col items-center justify-center text-slate-300 gap-2">
-                  <Package className="w-12 h-12" />
-                  <span className="text-xs text-slate-400">
-                    Imagen no disponible
-                  </span>
+              <div className="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
+                {activeQuickViewImage && !quickViewImgError ? (
+                  <SmartProductImage
+                    key={activeQuickViewImage}
+                    src={activeQuickViewImage}
+                    alt={quickViewProduct.title}
+                    onError={() => setQuickViewImgError(true)}
+                    className="max-h-full max-w-full w-auto h-auto object-contain m-auto block"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center justify-center text-slate-300 gap-2">
+                    <Package className="w-12 h-12" />
+                    <span className="text-xs text-slate-400">
+                      Imagen no disponible
+                    </span>
+                  </div>
+                )}
+              </div>
+              {quickViewImages.length > 1 && (
+                <div className="flex items-center justify-center gap-2 shrink-0">
+                  {quickViewImages.map((imgUrl, idx) => (
+                    <button
+                      key={`${idx}-${imgUrl.slice(0, 24)}`}
+                      type="button"
+                      onClick={() => {
+                        setQuickViewImgError(false);
+                        setQuickViewImgIdx(idx);
+                      }}
+                      aria-label={`Ver imagen ${idx + 1}`}
+                      className={`w-12 h-12 rounded-xl bg-white p-1 border-2 overflow-hidden transition-all ${
+                        quickViewImgIdx === idx
+                          ? "border-blue-600 shadow-sm scale-105"
+                          : "border-slate-200 opacity-70 hover:opacity-100"
+                      }`}
+                    >
+                      <img
+                        src={imgUrl}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-contain"
+                      />
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
@@ -247,7 +287,7 @@ export function StorefrontProvider({
                   {quickViewProduct.categories?.name || "General"}
                 </span>
                 <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md">
-                  Disponible en Mercado Libre
+                  Disponible en tienda oficial
                 </span>
               </div>
 
@@ -270,26 +310,26 @@ export function StorefrontProvider({
                   </div>
                 ) : (
                   <span className="text-base font-bold text-slate-800">
-                    Consultar precio en Mercado Libre
+                    Consultar precio en tienda oficial
                   </span>
                 )}
                 <p className="text-xs text-slate-400 mt-1">
-                  Precio de referencia sujeto a cambios en Mercado Libre.
+                  Precio de referencia sujeto a cambios en la tienda oficial.
                 </p>
               </div>
 
               <div className="text-sm text-slate-600 leading-relaxed mb-5 whitespace-pre-line break-words">
                 {quickViewProduct.short_description ||
-                  "Producto seleccionado disponible para compra inmediata en Mercado Libre."}
+                  "Producto seleccionado disponible para compra inmediata en tienda oficial."}
               </div>
 
-              {/* Garantías de compra en ML */}
+              {/* Garantías de compra en tienda oficial */}
               <div className="bg-slate-50 rounded-2xl p-3.5 space-y-2 mb-6 border border-slate-100 text-xs text-slate-600">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
                     <strong>Compra Protegida:</strong> finalizas tu pago directo
-                    en Mercado Libre.
+                    en la tienda oficial.
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -316,7 +356,7 @@ export function StorefrontProvider({
                   className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-bold rounded-xl shadow-md hover:shadow-lg transition-all"
                 >
                   <ShoppingBag className="w-4 h-4" />
-                  <span>Comprar en Mercado Libre</span>
+                  <span>Comprar en tienda oficial</span>
                   <ExternalLink className="w-4 h-4" />
                 </Link>
 
@@ -412,7 +452,7 @@ export function StorefrontProvider({
                   </p>
                   <p className="text-xs text-slate-500">
                     Toca el corazón en cualquier producto para guardarlo aquí y
-                    comprarlo después en Mercado Libre.
+                    comprarlo después en tienda oficial.
                   </p>
                 </div>
               ) : (
@@ -440,7 +480,7 @@ export function StorefrontProvider({
                           {item.title}
                         </h3>
                         <p className="text-sm font-extrabold text-slate-900 mt-1">
-                          {price || "Ver precio en ML"}
+                          {price || "Ver precio en tienda"}
                         </p>
                         <div className="mt-auto pt-2 flex items-center justify-between gap-2">
                           <Link
@@ -449,7 +489,7 @@ export function StorefrontProvider({
                             rel="noopener noreferrer sponsored"
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition-colors"
                           >
-                            <span>Comprar en ML</span>
+                            <span>Comprar en tienda</span>
                             <ExternalLink className="w-3 h-3" />
                           </Link>
                           <button
@@ -472,8 +512,8 @@ export function StorefrontProvider({
               <div className="p-4 border-t border-slate-200 bg-slate-50 text-xs text-slate-500 flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>
-                  Cada compra se completa directamente en el sitio oficial de
-                  Mercado Libre.
+                  Cada compra se completa directamente en el sitio oficial de la
+                  tienda.
                 </span>
               </div>
             )}
@@ -552,7 +592,7 @@ export function StorefrontProvider({
                     },
                     {
                       value: "price_changed" as const,
-                      label: "El precio ha cambiado en Mercado Libre",
+                      label: "El precio ha cambiado en la tienda oficial",
                     },
                     {
                       value: "inactive" as const,

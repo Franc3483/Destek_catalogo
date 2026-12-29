@@ -36,6 +36,10 @@ export function ProductCard({ product }: ProductCardProps) {
   const reported = isReported(product.id);
   const formattedPrice = formatPrice(product.price_ref, product.currency);
 
+  const primaryImage = product.image_url || product.image_url_2 || null;
+  const secondaryImage =
+    product.image_url && product.image_url_2 ? product.image_url_2 : null;
+
   return (
     <article className="group bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-xl hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-300 overflow-hidden flex flex-col">
       {/* Imagen del producto */}
@@ -44,15 +48,29 @@ export function ProductCard({ product }: ProductCardProps) {
           type="button"
           onClick={() => openQuickView(product)}
           aria-label={`Ver detalles de ${product.title}`}
-          className="w-full h-full flex items-center justify-center focus:outline-none"
+          className="relative w-full h-full flex items-center justify-center focus:outline-none"
         >
-          {product.image_url ? (
-            <SmartProductImage
-              src={product.image_url}
-              alt={product.title}
-              loading="lazy"
-              className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300"
-            />
+          {primaryImage ? (
+            <>
+              <SmartProductImage
+                src={primaryImage}
+                alt={product.title}
+                loading="lazy"
+                className={`max-h-full max-w-full object-contain transition-all duration-300 ${
+                  secondaryImage
+                    ? "group-hover:opacity-0"
+                    : "group-hover:scale-105"
+                }`}
+              />
+              {secondaryImage && (
+                <SmartProductImage
+                  src={secondaryImage}
+                  alt={`${product.title} - foto 2`}
+                  loading="lazy"
+                  className="max-h-full max-w-full object-contain absolute inset-0 m-auto opacity-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300"
+                />
+              )}
+            </>
           ) : (
             <div className="flex flex-col items-center justify-center text-slate-300 gap-2">
               <Package className="w-10 h-10 stroke-[1.5]" />
@@ -62,6 +80,12 @@ export function ProductCard({ product }: ProductCardProps) {
             </div>
           )}
         </button>
+
+        {secondaryImage && (
+          <span className="absolute bottom-3 right-3 px-2 py-0.5 rounded-full bg-slate-900/75 text-white text-[10px] font-bold backdrop-blur-sm pointer-events-none">
+            2 fotos
+          </span>
+        )}
 
         {/* Badges superiores */}
         <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5 pointer-events-none">
@@ -112,7 +136,7 @@ export function ProductCard({ product }: ProductCardProps) {
           </span>
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
             <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-            En ML
+            Tienda oficial
           </span>
         </div>
 
@@ -126,7 +150,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
         <p className="text-xs sm:text-sm text-slate-500 leading-relaxed mb-4 line-clamp-2">
           {product.short_description ||
-            "Disponible para compra directa y envío seguro en Mercado Libre."}
+            "Disponible para compra directa y envío seguro en tienda oficial."}
         </p>
 
         {/* Precio y CTA de compra */}
@@ -143,7 +167,7 @@ export function ProductCard({ product }: ProductCardProps) {
               </div>
             ) : (
               <span className="text-sm font-bold text-slate-800">
-                Ver precio en Mercado Libre
+                Ver precio en tienda oficial
               </span>
             )}
             <span className="block text-[11px] text-emerald-700 font-medium mt-0.5">
@@ -158,7 +182,7 @@ export function ProductCard({ product }: ProductCardProps) {
             className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-bold rounded-xl shadow-sm hover:shadow transition-all"
           >
             <ShoppingBag className="w-4 h-4 shrink-0" />
-            <span>Comprar en Mercado Libre</span>
+            <span>Comprar en tienda oficial</span>
             <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-80" />
           </Link>
 

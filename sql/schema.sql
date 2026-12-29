@@ -25,7 +25,9 @@ create table if not exists public.products (
   price_ref numeric(12,2),
   currency text default 'MXN',
   image_url text,
+  image_url_2 text,
   affiliate_url text not null,
+  store_name text,
   badge_text text,
   is_featured boolean default false,
   is_active boolean default true,
@@ -69,6 +71,7 @@ grant select on public.products to anon, authenticated;
 grant insert, update, delete on public.categories to authenticated, service_role;
 grant insert, update, delete on public.products to authenticated, service_role;
 grant insert on public.click_events to authenticated, service_role;
+grant usage, select, update on all sequences in schema public to authenticated, service_role;
 grant all on all tables in schema public to service_role;
 alter default privileges in schema public grant all on tables to service_role;
 
