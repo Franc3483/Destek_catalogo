@@ -84,40 +84,42 @@ export function SearchFilters({
           </button>
         </form>
 
-        {/* Pills de categorías en desktop dentro de la barra */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0 no-scrollbar flex-1">
-          <span className="hidden lg:inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 uppercase tracking-wider mr-1 shrink-0">
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            Categorías:
-          </span>
-          <button
-            type="button"
-            onClick={() => navigateWith({ category: "" })}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-              !category
-                ? "bg-slate-900 text-white shadow-sm"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-            }`}
-          >
-            Todas
-          </button>
-          {categories.map((c) => {
-            const active = category === c.id;
+        {/* Selector desplegable de categorías */}
+        <div className="flex flex-wrap items-center gap-2.5 flex-1">
+          <div className="relative flex-1 sm:flex-none sm:min-w-[260px] md:max-w-sm">
+            <SlidersHorizontal className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <select
+              aria-label="Filtrar por categoría"
+              value={category}
+              onChange={(e) => navigateWith({ category: e.target.value })}
+              className="w-full pl-9 pr-8 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none font-semibold text-slate-700 cursor-pointer"
+            >
+              <option value="">
+                Todas las categorías ({categories.length})
+              </option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {category && (() => {
+            const activeCat = categories.find((c) => c.id === category);
+            if (!activeCat) return null;
             return (
               <button
-                key={c.id}
                 type="button"
-                onClick={() => navigateWith({ category: active ? "" : c.id })}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                  active
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                }`}
+                onClick={() => navigateWith({ category: "" })}
+                title="Quitar filtro de categoría"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm"
               >
-                {c.name}
+                <span>{activeCat.name}</span>
+                <X className="w-3.5 h-3.5" />
               </button>
             );
-          })}
+          })()}
         </div>
 
         {/* Ordenamiento y limpiar */}
