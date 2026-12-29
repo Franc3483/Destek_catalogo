@@ -54,7 +54,7 @@ export async function createCategory(
   }
 
   revalidatePath("/");
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { success: true, data };
 }
 
@@ -102,7 +102,7 @@ export async function updateCategory(
   }
 
   revalidatePath("/");
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { success: true, data };
 }
 
@@ -122,6 +122,6 @@ export async function deleteCategory(id: string): Promise<CategoryActionState> {
   }
 
   revalidatePath("/");
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { success: true };
 }
