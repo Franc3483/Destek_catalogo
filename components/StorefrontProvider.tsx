@@ -19,11 +19,13 @@ import {
   Loader2,
   Mail,
   ClipboardList,
+  Store,
 } from "lucide-react";
 import { submitProductReport } from "@/lib/actions/reports";
 import { submitOrderRequest } from "@/lib/actions/orders";
 import type { ReportReason } from "@/lib/reports";
 import { isOrderRequestProduct } from "@/lib/orders";
+import { getStoreInfo } from "@/lib/stores";
 
 export interface StoreProduct {
   id: string;
@@ -245,6 +247,13 @@ export function StorefrontProvider({
     ? isOrderRequestProduct(quickViewProduct)
     : false;
   const quickViewOrderOnly = Boolean(quickViewUsesOrderForm && !quickViewHasUrl);
+  const quickViewStoreInfo = quickViewProduct
+    ? getStoreInfo(quickViewProduct.store_name, quickViewProduct.affiliate_url)
+    : null;
+  const quickViewStoreLabel =
+    quickViewStoreInfo?.label && quickViewStoreInfo.label !== "Sin definir"
+      ? quickViewStoreInfo.label
+      : "tienda oficial";
 
   return (
     <StorefrontContext.Provider
@@ -349,9 +358,22 @@ export function StorefrontProvider({
                 <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md">
                   {quickViewProduct.categories?.name || "General"}
                 </span>
-                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md">
-                  Disponible en tienda oficial
-                </span>
+                {quickViewOrderOnly ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-md">
+                    <ClipboardList className="w-3.5 h-3.5 shrink-0" />
+                    Bajo pedido · {quickViewStoreLabel}
+                  </span>
+                ) : (
+                  <span
+                    className={`inline-flex items-center gap-1 text-[11px] font-semibold border px-2.5 py-1 rounded-md ${
+                      quickViewStoreInfo?.badgeClass ||
+                      "text-emerald-700 bg-emerald-50 border-emerald-200"
+                    }`}
+                  >
+                    <Store className="w-3.5 h-3.5 shrink-0" />
+                    Tienda oficial: {quickViewStoreLabel}
+                  </span>
+                )}
               </div>
 
               <h2
@@ -377,7 +399,9 @@ export function StorefrontProvider({
                   </span>
                 )}
                 <p className="text-xs text-slate-400 mt-1">
-                  Precio de referencia sujeto a cambios en la tienda oficial.
+                  {quickViewOrderOnly
+                    ? "Precio de referencia. Se cotiza con envío antes de pagar."
+                    : `Precio de referencia sujeto a cambios en ${quickViewStoreLabel}.`}
                 </p>
               </div>
 
@@ -405,7 +429,7 @@ export function StorefrontProvider({
                     <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                     <span>
                       <strong>Compra Protegida:</strong> finalizas tu pago directo
-                      en la tienda oficial.
+                      en <strong>{quickViewStoreLabel}</strong>.
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -434,7 +458,7 @@ export function StorefrontProvider({
                     className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-bold rounded-xl shadow-md hover:shadow-lg transition-all"
                   >
                     <ShoppingBag className="w-4 h-4" />
-                    <span>Comprar en tienda oficial</span>
+                    <span>Comprar en {quickViewStoreLabel}</span>
                     <ExternalLink className="w-4 h-4" />
                   </Link>
                 ) : (
@@ -565,6 +589,11 @@ export function StorefrontProvider({
               ) : (
                 favorites.map((item) => {
                   const price = formatPrice(item.price_ref, item.currency);
+                  const itemStore = getStoreInfo(item.store_name, item.affiliate_url);
+                  const itemStoreLabel =
+                    itemStore.label && itemStore.label !== "Sin definir"
+                      ? itemStore.label
+                      : "tienda";
                   return (
                     <div
                       key={item.id}
@@ -587,7 +616,7 @@ export function StorefrontProvider({
                           {item.title}
                         </h3>
                         <p className="text-sm font-extrabold text-slate-900 mt-1">
-                          {price || "Ver precio en tienda"}
+                          {price || `Ver precio en ${itemStoreLabel}`}
                         </p>
                         <div className="mt-auto pt-2 flex items-center justify-between gap-2">
                           {item.affiliate_url && item.affiliate_url.trim() ? (
@@ -595,10 +624,10 @@ export function StorefrontProvider({
                               href={`/go/${item.slug}`}
                               target="_blank"
                               rel="noopener noreferrer sponsored"
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition-colors"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition-colors max-w-[190px]"
                             >
-                              <span>Comprar en tienda</span>
-                              <ExternalLink className="w-3 h-3" />
+                              <span className="truncate">Comprar en {itemStoreLabel}</span>
+                              <ExternalLink className="w-3 h-3 shrink-0" />
                             </Link>
                           ) : (
                             <button

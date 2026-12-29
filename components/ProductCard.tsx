@@ -13,6 +13,7 @@ import {
   Flag,
   CheckCircle2,
   ClipboardList,
+  Store,
 } from "lucide-react";
 import {
   useStorefront,
@@ -20,6 +21,7 @@ import {
 } from "@/components/StorefrontProvider";
 import { formatPrice } from "@/lib/format";
 import { isOrderRequestProduct } from "@/lib/orders";
+import { getStoreInfo } from "@/lib/stores";
 import { SmartProductImage } from "@/components/SmartProductImage";
 
 export interface ProductCardProps {
@@ -41,6 +43,11 @@ export function ProductCard({ product }: ProductCardProps) {
   const hasAffiliateUrl = Boolean(product.affiliate_url && product.affiliate_url.trim());
   const usesOrderForm = isOrderRequestProduct(product);
   const isOrderOnly = Boolean(usesOrderForm && !hasAffiliateUrl);
+  const storeInfo = getStoreInfo(product.store_name, product.affiliate_url);
+  const storeLabel =
+    storeInfo.label && storeInfo.label !== "Sin definir"
+      ? storeInfo.label
+      : "tienda oficial";
 
   const primaryImage = product.image_url || product.image_url_2 || null;
   const secondaryImage =
@@ -136,27 +143,23 @@ export function ProductCard({ product }: ProductCardProps) {
 
       {/* Contenido */}
       <div className="p-4 sm:p-5 flex flex-col flex-1">
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md truncate max-w-[160px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md truncate max-w-[140px]">
             {product.categories?.name || "General"}
           </span>
-          <span
-            className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
-              isOrderOnly ? "text-teal-700" : "text-emerald-700"
-            }`}
-          >
-            {isOrderOnly ? (
-              <>
-                <ClipboardList className="w-3.5 h-3.5 shrink-0" />
-                Bajo pedido
-              </>
-            ) : (
-              <>
-                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                Tienda oficial
-              </>
-            )}
-          </span>
+          {isOrderOnly ? (
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full">
+              <ClipboardList className="w-3 h-3 shrink-0" />
+              Bajo pedido
+            </span>
+          ) : (
+            <span
+              className={`inline-flex items-center gap-1 text-[11px] font-semibold border px-2 py-0.5 rounded-full max-w-[155px] truncate ${storeInfo.badgeClass}`}
+            >
+              <Store className="w-3 h-3 shrink-0" />
+              <span className="truncate">{storeLabel}</span>
+            </span>
+          )}
         </div>
 
         <button
@@ -189,10 +192,15 @@ export function ProductCard({ product }: ProductCardProps) {
                 Ver precio en tienda oficial
               </span>
             )}
-            <span className="block text-[11px] text-emerald-700 font-medium mt-0.5">
-              {isOrderOnly
-                ? "Te cotizamos con envío antes de pagar"
-                : "Compra directa con garantía oficial"}
+            <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 font-medium mt-0.5">
+              {isOrderOnly ? (
+                "Te cotizamos con envío antes de pagar"
+              ) : (
+                <>
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                  Compra oficial en {storeLabel}
+                </>
+              )}
             </span>
           </div>
 
@@ -204,7 +212,7 @@ export function ProductCard({ product }: ProductCardProps) {
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-bold rounded-xl shadow-sm hover:shadow transition-all"
             >
               <ShoppingBag className="w-4 h-4 shrink-0" />
-              <span>Comprar en tienda oficial</span>
+              <span className="truncate">Comprar en {storeLabel}</span>
               <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-80" />
             </Link>
           ) : (

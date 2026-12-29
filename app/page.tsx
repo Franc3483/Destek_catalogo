@@ -5,7 +5,7 @@ import { StoreHeader } from "@/components/StoreHeader";
 import { StorefrontProvider } from "@/components/StorefrontProvider";
 import { formatPrice } from "@/lib/format";
 import { sanitizeSearchTerm } from "@/lib/validations";
-import { buildOrderMailtoHref } from "@/lib/stores";
+import { buildOrderMailtoHref, getStoreInfo } from "@/lib/stores";
 import Link from "next/link";
 import {
   ShoppingBag,
@@ -19,6 +19,7 @@ import {
   ArrowRight,
   Package,
   Mail,
+  Store,
 } from "lucide-react";
 
 interface Category {
@@ -132,6 +133,13 @@ export default async function HomePage({
   const spotlightPrice = spotlightProduct
     ? formatPrice(spotlightProduct.price_ref, spotlightProduct.currency)
     : null;
+  const spotlightStoreInfo = spotlightProduct
+    ? getStoreInfo(spotlightProduct.store_name, spotlightProduct.affiliate_url)
+    : null;
+  const spotlightStoreLabel =
+    spotlightStoreInfo?.label && spotlightStoreInfo.label !== "Sin definir"
+      ? spotlightStoreInfo.label
+      : "tienda oficial";
 
   const activeCategoryName = categoryFilter
     ? categories.find((c) => c.id === categoryFilter)?.name
@@ -217,8 +225,8 @@ export default async function HomePage({
                             {spotlightPrice || "Ver precio en tienda"}
                           </p>
                           <p className="text-[11px] font-semibold text-emerald-700 flex items-center gap-1">
-                            <ShieldCheck className="w-3.5 h-3.5" />
-                            Compra protegida en tienda oficial
+                            <Store className="w-3.5 h-3.5 shrink-0" />
+                            Tienda oficial: {spotlightStoreLabel}
                           </p>
                         </div>
                       </div>
@@ -232,7 +240,7 @@ export default async function HomePage({
                           className="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-sm transition-colors"
                         >
                           <ShoppingBag className="w-4 h-4" />
-                          <span>Comprar ahora en tienda oficial</span>
+                          <span>Comprar ahora en {spotlightStoreLabel}</span>
                           <ExternalLink className="w-4 h-4" />
                         </Link>
                       ) : spotlightProduct.contact_email ? (
