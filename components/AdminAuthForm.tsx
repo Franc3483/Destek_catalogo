@@ -1,11 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  Lock,
   ArrowLeft,
   AlertCircle,
   Mail,
@@ -20,7 +19,7 @@ import {
   type AdminAuthState,
 } from "@/lib/actions/admin-auth";
 
-type Mode = "login" | "register" | "reset";
+type Mode = "login" | "register" | "reset" | "update_password";
 
 export function AdminAuthForm() {
   const [mode, setMode] = useState<Mode>("login");
@@ -33,6 +32,29 @@ export function AdminAuthForm() {
   const [canResend, setCanResend] = useState(false);
   const router = useRouter();
   const [supabase] = useState(() => createBrowserClient());
+
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setMode("update_password");
+        setError(null);
+        setMessage("Enlace verificado. Escribe tu nueva contraseña.");
+      }
+    });
+
+    if (
+      typeof window !== "undefined" &&
+      window.location.hash.includes("type=recovery")
+    ) {
+      setMode("update_password");
+    }
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [supabase]);
 
   function switchMode(next: Mode) {
     setMode(next);
@@ -75,6 +97,7 @@ export function AdminAuthForm() {
     setLoading(true);
 
     const formData = new FormData();
+    formData.set("email", email.trim().toLowerCase());
     formData.set("password", password);
     formData.set("confirm_password", confirmPassword);
 
@@ -95,7 +118,7 @@ export function AdminAuthForm() {
 
     setMessage(
       result.message ||
-        "Cuenta creada. Revisa el correo del administrador para confirmar la cuenta."
+        "Cuenta creada. Revisa tu correo para confirmar la cuenta."
     );
     setCanResend(true);
     setPassword("");
@@ -108,6 +131,7 @@ export function AdminAuthForm() {
     setLoading(true);
 
     const formData = new FormData();
+    formData.set("email", email.trim().toLowerCase());
 
     const result = await resendAdminConfirmation(null, formData);
     setLoading(false);
@@ -126,6 +150,7 @@ export function AdminAuthForm() {
     setLoading(true);
 
     const formData = new FormData();
+    formData.set("email", email.trim().toLowerCase());
 
     const result = await sendAdminPasswordReset(null, formData);
     setLoading(false);
@@ -135,6 +160,42 @@ export function AdminAuthForm() {
       return;
     }
     setMessage(result.message || "Enviamos el enlace de recuperación.");
+  }
+
+  async function handleUpdatePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setMessage(null);
+
+    if (password.length < 8) {
+      setError("La contraseña debe tener al menos 8 caracteres.");
+      return;
+    }
+    if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      setError("La contraseña debe incluir al menos una letra y un número.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Las contraseñas no coinciden.");
+      return;
+    }
+
+    setLoading(true);
+    const { error: updateError } = await supabase.auth.updateUser({
+      password,
+    });
+    setLoading(false);
+
+    if (updateError) {
+      setError(updateError.message);
+      return;
+    }
+
+    setPassword("");
+    setConfirmPassword("");
+    setMessage("Contraseña actualizada correctamente. Redirigiendo al panel...");
+    router.push("/admin");
+    router.refresh();
   }
 
   return (
@@ -153,14 +214,16 @@ export function AdminAuthForm() {
           </h1>
           <p className="text-sm text-slate-500 mt-1">
             {mode === "register"
-              ? "Crea la cuenta del administrador autorizado."
+              ? "Crea la cuenta usando el correo autorizado y confírmala por email."
               : mode === "reset"
-              ? "Te enviamos un enlace para restablecer la contraseña."
+              ? "Ingresa tu correo para recibir un enlace de recuperación."
+              : mode === "update_password"
+              ? "Elige una nueva contraseña segura para tu cuenta."
               : "Ingresa con el correo autorizado en Supabase Auth."}
           </p>
         </div>
 
-        {mode !== "reset" && (
+        {mode !== "reset" && mode !== "update_password" && (
           <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl mb-5">
             <button
               type="button"
@@ -192,9 +255,9 @@ export function AdminAuthForm() {
           <div className="mb-5 p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-sm text-blue-800 flex items-start gap-2">
             <Mail className="w-4 h-4 shrink-0 mt-0.5" />
             <p>
-              Esta acción crea la cuenta del administrador
-              configurado en el servidor y envía un mensaje de
-              confirmación a ese correo.
+              {mode === "register"
+                ? "Solo el correo autorizado puede crear la cuenta. Tendrás que confirmarlo desde tu bandeja de entrada."
+                : "Solo se enviará el enlace si el correo coincide con el administrador autorizado."}
             </p>
           </div>
         )}
@@ -215,11 +278,9 @@ export function AdminAuthForm() {
 
         {mode === "login" && (
           <form onSubmit={handleLogin} className="space-y-4">
-                        <div>
+            <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                Correo electr
-ó
-nico
+                Correo electrónico
               </label>
               <input
                 type="email"
@@ -231,13 +292,14 @@ nico
                 className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
               />
             </div>
-<div>
+            <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                 Contraseña
               </label>
               <input
                 type="password"
                 required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="********"
@@ -258,12 +320,27 @@ nico
           <form onSubmit={handleRegister} className="space-y-4">
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                Correo electrónico
+              </label>
+              <input
+                type="email"
+                required
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="correo del administrador"
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                 Contraseña
               </label>
               <input
                 type="password"
                 required
                 minLength={8}
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Mínimo 8 caracteres, con letras y números"
@@ -278,6 +355,7 @@ nico
                 type="password"
                 required
                 minLength={8}
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="********"
@@ -297,6 +375,20 @@ nico
 
         {mode === "reset" && (
           <form onSubmit={handleReset} className="space-y-4">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                Correo electrónico
+              </label>
+              <input
+                type="email"
+                required
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="correo del administrador"
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+              />
+            </div>
             <button
               type="submit"
               disabled={loading}
@@ -304,6 +396,49 @@ nico
             >
               <KeyRound className="w-4 h-4" />
               {loading ? "Enviando..." : "Enviar enlace de recuperación"}
+            </button>
+          </form>
+        )}
+
+        {mode === "update_password" && (
+          <form onSubmit={handleUpdatePassword} className="space-y-4">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                Nueva contraseña
+              </label>
+              <input
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Mínimo 8 caracteres, con letras y números"
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                Confirmar nueva contraseña
+              </label>
+              <input
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="********"
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+            >
+              <KeyRound className="w-4 h-4" />
+              {loading ? "Guardando..." : "Guardar nueva contraseña"}
             </button>
           </form>
         )}
@@ -331,7 +466,7 @@ nico
               ¿Olvidaste tu contraseña?
             </button>
           )}
-          {mode === "reset" && (
+          {(mode === "reset" || mode === "update_password") && (
             <button
               type="button"
               onClick={() => switchMode("login")}
